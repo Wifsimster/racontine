@@ -4,7 +4,6 @@ import type {
   Entry,
   EntryItemData,
   MemberRole,
-  Uncertainty,
 } from "../db/schema.js";
 import type { CarnetDay } from "../domain/carnet.js";
 import type { ItemRow, ItemType } from "../domain/entry-items.js";

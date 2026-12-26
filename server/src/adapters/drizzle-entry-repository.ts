@@ -9,7 +9,7 @@ import {
   subscriptions,
   wordCorrections,
 } from "../db/schema.js";
-import type { AttachmentKind, Uncertainty } from "../db/schema.js";
+import type { AttachmentKind } from "../db/schema.js";
 import {
   DuplicateEntryError,
   EntryNotReviewableError,
