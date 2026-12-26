@@ -2,6 +2,13 @@
 
 Toutes les versions notables de Racontine. Format issu des messages de commit conventionnels (`feat`, `fix`, …).
 
+# [1.52.0](https://github.com/Wifsimster/racontine/compare/v1.51.4...v1.52.0) (2026-12-26)
+
+
+### Features
+
+* **design:** donne au carnet des gestes de papier ([#157](https://github.com/Wifsimster/racontine/issues/157)) ([e262869](https://github.com/Wifsimster/racontine/commit/e262869e1d932a475dba6370d130e7cf5b68f636))
+
 ## [1.51.4](https://github.com/Wifsimster/racontine/compare/v1.51.3...v1.51.4) (2026-12-26)
 
 
