@@ -1,0 +1,22 @@
+name: no-added-comments
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  no-added-comments:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test scripts/__tests__/check-no-added-comments.test.mjs
+      - run: node scripts/check-no-added-comments.mjs
