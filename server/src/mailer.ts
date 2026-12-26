@@ -1,4 +1,6 @@
+import { setTimeout } from "node:timers/promises";
 import nodemailer, { type Transporter } from "nodemailer";
+import { errorText } from "./log.js";
 import { config } from "./config.js";
 
 let transporter: Transporter | null | undefined;
@@ -32,7 +34,18 @@ export type Mail = {
   html?: string;
 };
 
-export async function sendMail(mail: Mail): Promise<boolean> {
+export async function sendMail(
+  mail: Mail,
+  retryDelaysMs: readonly number[] = [],
+): Promise<boolean> {
+  for (const delay of retryDelaysMs) {
+    if (await attempt(mail)) return true;
+    await setTimeout(delay);
+  }
+  return attempt(mail);
+}
+
+async function attempt(mail: Mail): Promise<boolean> {
   const tx = getTransport();
   if (!tx) return false;
   try {
@@ -47,7 +60,7 @@ export async function sendMail(mail: Mail): Promise<boolean> {
   } catch (err) {
     console.error(
       "Échec de l'envoi d'e-mail :",
-      err instanceof Error ? err.message : err,
+      errorText(err),
     );
     return false;
   }

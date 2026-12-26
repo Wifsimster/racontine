@@ -110,6 +110,23 @@ export const config = {
   },
 };
 
+export function isPlaceholderSecret(secret: string): boolean {
+  return secret === DEFAULT_AUTH_SECRET || /^change-?me/i.test(secret.trim());
+}
+
+export function isLocalUrl(url: string): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/i.test(url.trim());
+}
+
+function isTimeZone(name: string): boolean {
+  try {
+    new Intl.DateTimeFormat("fr", { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function billingEnabled(): boolean {
   return Boolean(config.billing.secretKey && config.billing.priceId);
 }
@@ -119,9 +136,9 @@ export function validateConfig(): void {
   const fatal: string[] = [];
   const warn: string[] = [];
 
-  if (config.auth.secret === DEFAULT_AUTH_SECRET)
+  if (isPlaceholderSecret(config.auth.secret))
     (isProd ? fatal : warn).push(
-      "BETTER_AUTH_SECRET non défini : secret de signature par défaut, public et non sécurisé.",
+      "BETTER_AUTH_SECRET non défini ou laissé à sa valeur d'exemple : secret de signature par défaut, public et non sécurisé.",
     );
   if (config.databaseUrl === DEFAULT_DATABASE_URL)
     (isProd ? fatal : warn).push(
@@ -130,6 +147,27 @@ export function validateConfig(): void {
   if (usingDefaultOrigins)
     warn.push(
       "CORS_ORIGINS non défini : origines CORS et liens e-mail par défaut sur localhost — les liens envoyés aux proches seront morts.",
+    );
+  if (isProd && isLocalUrl(config.webBaseUrl))
+    warn.push(
+      `WEB_BASE_URL vaut ${config.webBaseUrl} : tous les liens envoyés aux proches seront morts.`,
+    );
+  if (isProd && !config.auth.url.startsWith("https://"))
+    warn.push(
+      `BETTER_AUTH_URL vaut ${config.auth.url} : sans https, le cookie de session part sans l'attribut Secure.`,
+    );
+  for (const name of ["PORT", "INVITATION_TTL_DAYS", "SMTP_PORT"]) {
+    const raw = process.env[name]?.trim();
+    if (raw && !(Number.isInteger(Number(raw)) && Number(raw) > 0))
+      warn.push(`${name}=${raw} n'est pas un entier positif.`);
+  }
+  if (process.env.APP_TIMEZONE && !isTimeZone(process.env.APP_TIMEZONE))
+    (isProd ? fatal : warn).push(
+      `APP_TIMEZONE=${process.env.APP_TIMEZONE} n'est pas un fuseau connu.`,
+    );
+  if (Boolean(config.webPush.publicKey) !== Boolean(config.webPush.privateKey))
+    warn.push(
+      "Une seule des deux clés VAPID est définie : les notifications push restent désactivées.",
     );
   if (config.billing.secretKey && !config.billing.priceId)
     warn.push(
@@ -158,7 +196,7 @@ export function validateConfig(): void {
   if (fatal.length) {
     for (const f of fatal) console.error(`[config] ${f}`);
     throw new Error(
-      "Configuration invalide en production : définissez les variables d'environnement requises (BETTER_AUTH_SECRET, DATABASE_URL).",
+      "Configuration invalide en production : corrigez les variables signalées ci-dessus.",
     );
   }
 }

@@ -9,6 +9,7 @@ export type StoredShot = {
   name: string;
   type: string;
   addedAt: number;
+  owner?: string;
 };
 
 export type DraftMeta = {
@@ -54,7 +55,10 @@ function tx(
   return db.transaction(STORE, mode).objectStore(STORE);
 }
 
-export async function addPhotos(files: File[]): Promise<StoredShot[]> {
+export async function addPhotos(
+  files: File[],
+  owner: string | undefined,
+): Promise<StoredShot[]> {
   const now = Date.now();
   const records: StoredShot[] = files.map((f, i) => ({
     id: newId(),
@@ -62,6 +66,7 @@ export async function addPhotos(files: File[]): Promise<StoredShot[]> {
     name: f.name || `page-${now}-${i}.jpg`,
     type: f.type || "image/jpeg",
     addedAt: now + i,
+    owner,
   }));
 
   const db = await openDb();
@@ -75,14 +80,18 @@ export async function addPhotos(files: File[]): Promise<StoredShot[]> {
   return records;
 }
 
-export async function getPhotos(): Promise<StoredShot[]> {
+export async function getPhotos(
+  owner: string | undefined,
+): Promise<StoredShot[]> {
   const db = await openDb();
   if (!db) return [];
   return new Promise<StoredShot[]>((resolve) => {
     const store = tx(db, "readonly");
     const req = store.getAll();
     req.onsuccess = () => {
-      const shots = (req.result as StoredShot[]) ?? [];
+      const shots = ((req.result as StoredShot[]) ?? []).filter(
+        (s) => !s.owner || s.owner === owner,
+      );
       shots.sort((a, b) => a.addedAt - b.addedAt);
       resolve(shots);
     };
@@ -101,16 +110,9 @@ export async function removePhoto(id: string): Promise<void> {
   }).finally(() => db.close());
 }
 
-export async function clearPhotos(): Promise<void> {
+export async function clearPhotos(owner: string | undefined): Promise<void> {
   saveDraftMeta(null);
-  const db = await openDb();
-  if (!db) return;
-  await new Promise<void>((resolve) => {
-    const store = tx(db, "readwrite");
-    store.clear();
-    store.transaction.oncomplete = () => resolve();
-    store.transaction.onerror = () => resolve();
-  }).finally(() => db.close());
+  for (const shot of await getPhotos(owner)) await removePhoto(shot.id);
 }
 
 export function saveDraftMeta(meta: DraftMeta | null): void {

@@ -1,6 +1,13 @@
 import { config } from "./config.js";
+import { errorText } from "./log.js";
 import { mailEnabled, sendMail } from "./mailer.js";
 import { renderLinkEmail, type LinkKind } from "./notifications/email-template.js";
+
+export function queueLink(...args: Parameters<typeof deliverLink>): void {
+  void deliverLink(...args).catch((err) =>
+    console.error("[racontine] envoi du lien en échec :", errorText(err)),
+  );
+}
 
 export async function deliverLink(
   to: string,
@@ -18,16 +25,18 @@ export async function deliverLink(
 
   if (config.notifyWebhookUrl) {
     try {
-      await fetch(config.notifyWebhookUrl, {
+      const res = await fetch(config.notifyWebhookUrl, {
         method: "POST",
         headers: { "Content-Type": "text/plain", Title: subject },
         body: `${to} : ${url}`,
+        signal: AbortSignal.timeout(10_000),
       });
+      if (!res.ok) throw new Error(`réponse HTTP ${res.status}`);
       delivered = true;
     } catch (err) {
       console.error(
         "[racontine] échec de la notification webhook :",
-        err instanceof Error ? err.message : err,
+        errorText(err),
       );
     }
   }
@@ -38,13 +47,16 @@ export async function deliverLink(
   }
 
   if (delivered) {
-    console.log(`[racontine] ${subject} → ${to} (lien remis)`);
+    console.log(`[racontine] ${subject} (lien remis)`);
     return;
   }
 
   console.error(
-    `[racontine] ${subject} → ${to} : AUCUN CANAL DE LIVRAISON CONFIGURÉ, le lien n'a pas été envoyé. ` +
-      "Configurez SMTP_HOST (e-mail) ou NOTIFY_WEBHOOK_URL. Le lien n'est volontairement pas journalisé : " +
+    `[racontine] ${subject} : le lien n'a pas été envoyé. ` +
+      (mailEnabled() || config.notifyWebhookUrl
+        ? "Le canal configuré a échoué (voir l'erreur précédente). "
+        : "AUCUN CANAL DE LIVRAISON CONFIGURÉ : renseignez SMTP_HOST (e-mail) ou NOTIFY_WEBHOOK_URL. ") +
+      "Le lien n'est volontairement pas journalisé : " +
       "c'est un identifiant de connexion.",
   );
 }

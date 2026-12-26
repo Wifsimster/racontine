@@ -30,6 +30,23 @@ export async function lockCircle(tx: Tx, childId: string): Promise<void> {
     .for("update");
 }
 
+async function revokeIssuedInvitations(
+  tx: Tx,
+  childId: string,
+  invitedBy: string,
+): Promise<void> {
+  await tx
+    .update(invitations)
+    .set({ status: "revoked" })
+    .where(
+      and(
+        eq(invitations.childId, childId),
+        eq(invitations.status, "pending"),
+        eq(invitations.invitedBy, invitedBy),
+      ),
+    );
+}
+
 async function countAdmins(tx: Tx, childId: string): Promise<number> {
   const [row] = await tx
     .select({ n: count() })
@@ -92,6 +109,7 @@ export class DrizzleMembershipRepository implements MembershipRepository {
         .where(
           and(eq(memberships.childId, childId), eq(memberships.userId, userId)),
         );
+      if (role !== "admin") await revokeIssuedInvitations(tx, childId, userId);
       return "ok";
     });
   }
@@ -133,6 +151,7 @@ export class DrizzleMembershipRepository implements MembershipRepository {
             sql`lower(${invitations.email}) = lower(${current.email})`,
           ),
         );
+      await revokeIssuedInvitations(tx, childId, userId);
       return "ok";
     });
   }

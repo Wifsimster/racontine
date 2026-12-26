@@ -22,6 +22,7 @@ services:
   server:
     image: ghcr.io/wifsimster/racontine-server:latest
     restart: unless-stopped
+    stop_grace_period: 60s
     env_file: .env
     environment:
       NODE_ENV: production

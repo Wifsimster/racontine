@@ -23,6 +23,7 @@ import {
   removePhoto,
   saveDraftMeta,
 } from "@/lib/photo-store";
+import { useSession } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { CaptureSteps, type Step } from "@/components/CaptureSteps";
 import {
@@ -58,6 +59,7 @@ export default function Capture() {
   const [children, setChildren] = useState<Child[]>([]);
   const [access, setAccess] = useState<"open" | "reader" | null>(null);
   const [childId, setChildId] = useState<string>("");
+  const owner = useSession().data?.user.id;
   const [childName, setChildName] = useState("");
   const [source, setSource] = useState<EntrySource>("nounou");
   const [shots, setShots] = useState<Shot[]>([]);
@@ -98,7 +100,7 @@ export default function Capture() {
     const meta = restoredMeta.current;
     if (meta?.source && SOURCES.includes(meta.source as EntrySource))
       setSource(meta.source as EntrySource);
-    getPhotos().then((saved) => {
+    getPhotos(owner).then((saved) => {
       if (!alive || !saved.length) return;
       const restoredShots = saved.map((s) => ({
         id: s.id,
@@ -111,7 +113,7 @@ export default function Capture() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [owner]);
 
   useEffect(() => {
     if (access !== "open") return;
@@ -120,14 +122,14 @@ export default function Capture() {
       (navigator as Navigator & { userActivation?: { isActive: boolean } })
         .userActivation?.isActive === true;
     if (!active()) return;
-    getPhotos().then((saved) => {
+    getPhotos(owner).then((saved) => {
       if (!alive || saved.length || !active()) return;
       cameraRef.current?.click();
     });
     return () => {
       alive = false;
     };
-  }, [access]);
+  }, [access, owner]);
 
   useEffect(() => {
     return () => {
@@ -157,7 +159,7 @@ export default function Capture() {
     if (!e.target.files) return;
     const files = Array.from(e.target.files);
     e.target.value = "";
-    const records = await addPhotos(files);
+    const records = await addPhotos(files, owner);
     const added = records.map((r, i) => ({
       id: r.id,
       file: files[i],
@@ -187,7 +189,7 @@ export default function Capture() {
     });
     setRestored(false);
     setPhase("idle");
-    await clearPhotos();
+    await clearPhotos(owner);
   }
 
   function cancelSend() {
@@ -240,7 +242,7 @@ export default function Capture() {
         source,
         date: localDate(),
       });
-      await clearPhotos();
+      await clearPhotos(owner);
       nav(`/entries/${res.id}`);
     } catch (err) {
       setError(

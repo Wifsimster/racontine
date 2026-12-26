@@ -13,6 +13,10 @@ export const LOGOUT_FAILED =
 export async function logout(): Promise<void> {
   const res = await signOut().catch(() => null);
   if (!res || res.error) throw new Error(LOGOUT_FAILED);
+  await forgetDevice();
+}
+
+export async function forgetDevice(): Promise<void> {
   memoriserEnfant(null);
   memoriserAVerifier(false);
   memoriserMode("lire");

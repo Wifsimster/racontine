@@ -50,7 +50,10 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     );
   }
   if (!res.ok) {
-    let message = `Erreur ${res.status}`;
+    let message =
+      res.status === 413
+        ? "Ces photos sont trop lourdes pour partir ensemble. Envoyez-en moins à la fois."
+        : `Erreur ${res.status}`;
     try {
       const body = await res.json();
       if (typeof body?.message === "string" && body.message) message = body.message;

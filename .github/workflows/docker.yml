@@ -3,9 +3,19 @@ name: Build & push images (GHCR)
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
   pull_request:
     branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: images-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 env:
   REGISTRY: ghcr.io
@@ -13,6 +23,20 @@ env:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: racontine
+          POSTGRES_PASSWORD: racontine
+          POSTGRES_DB: racontine
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U racontine"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -24,6 +48,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm --filter server db:migrate
+      - run: pnpm --filter server test:integration
+      - run: pnpm --filter server test:privacy
+      - run: pnpm --filter server test:privacy:http
       - run: pnpm build
 
   images:

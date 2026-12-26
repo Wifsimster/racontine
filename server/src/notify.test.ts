@@ -49,7 +49,7 @@ test("en production sans canal, l'échec de livraison est signalé bruyamment", 
   );
   assert.match(sortie, /AUCUN CANAL DE LIVRAISON/);
   assert.match(sortie, /SMTP_HOST/);
-  assert.match(sortie, /proche@example\.test/);
+  assert.doesNotMatch(sortie, /proche@example\.test/);
 });
 
 test("en développement, l'URL reste affichée pour pouvoir se connecter", async () => {

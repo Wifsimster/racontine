@@ -72,20 +72,23 @@ export async function blockedReason(): Promise<string | null> {
 }
 
 const PRICE_TTL_MS = 10 * 60 * 1000;
-let priceCache: { at: number; price: PlanPrice } | null = null;
+const PRICE_RETRY_MS = 30 * 1000;
+let priceCache: { until: number; price: PlanPrice | null } | null = null;
 
 export async function planPrice(): Promise<PlanPrice | null> {
   const api = stripe();
   if (!api) return null;
-  if (priceCache && Date.now() - priceCache.at < PRICE_TTL_MS)
-    return priceCache.price;
+  if (priceCache && Date.now() < priceCache.until) return priceCache.price;
   try {
     const price = await api.getPrice(config.billing.priceId!);
-    priceCache = { at: Date.now(), price };
-    return price;
+    priceCache = { until: Date.now() + PRICE_TTL_MS, price };
   } catch {
-    return priceCache?.price ?? null;
+    priceCache = {
+      until: Date.now() + PRICE_RETRY_MS,
+      price: priceCache?.price ?? null,
+    };
   }
+  return priceCache.price;
 }
 
 export type BillingState = {
@@ -94,7 +97,7 @@ export type BillingState = {
   price: PlanPrice | null;
   canManage: boolean;
   hasSubscription: boolean;
-  billedTo: { name: string; email: string } | null;
+  billedTo: { name: string } | null;
 };
 
 export async function billingState(userId: string): Promise<BillingState> {
@@ -115,10 +118,11 @@ export async function billingState(userId: string): Promise<BillingState> {
     ownerUserId(),
   ]);
 
+  const canManage = owner !== null && owner === userId;
   let billedTo: BillingState["billedTo"] = null;
   if (owner) {
     const [o] = await db
-      .select({ name: userTable.name, email: userTable.email })
+      .select({ name: userTable.name })
       .from(userTable)
       .where(eq(userTable.id, owner))
       .limit(1);
@@ -129,7 +133,7 @@ export async function billingState(userId: string): Promise<BillingState> {
     enabled: true,
     access,
     price,
-    canManage: owner !== null && owner === userId,
+    canManage,
     hasSubscription: Boolean(row.stripeCustomerId),
     billedTo,
   };
@@ -180,6 +184,7 @@ export async function startCheckout(userId: string): Promise<BillingLink> {
 
   const base = `${config.webBaseUrl}/abonnement`;
   try {
+    await api.expireOpenCheckouts(userId);
     const session = await api.createCheckoutSession({
       priceId: config.billing.priceId!,
       successUrl: `${base}?paiement=ok&session={CHECKOUT_SESSION_ID}`,

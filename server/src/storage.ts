@@ -1,11 +1,43 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile, unlink } from "node:fs/promises";
+import { mkdir, readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { config } from "./config.js";
+import { ImageDecodeError } from "./domain/errors.js";
 
 const THUMB_MAX = 512;
 const ORIGINAL_MAX = 2400;
+const DECODE = { failOn: "error", limitInputPixels: 120_000_000 } as const;
+const MAX_DECODES = 2;
+
+let decoding = 0;
+const waiting: (() => void)[] = [];
+
+async function decode<T>(task: () => Promise<T>): Promise<T> {
+  if (decoding >= MAX_DECODES)
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  else decoding++;
+  try {
+    return await task();
+  } catch (err) {
+    throw new ImageDecodeError({ cause: err });
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else decoding--;
+  }
+}
+
+async function writeAll(files: { path: string; data: Buffer }[]): Promise<void> {
+  const pending = files.map((f) => ({ ...f, temp: `${f.path}.${randomUUID()}.tmp` }));
+  try {
+    for (const f of pending) await writeFile(f.temp, f.data, { flush: true });
+    for (const f of pending) await rename(f.temp, f.path);
+  } catch (err) {
+    await Promise.allSettled(pending.map((f) => unlink(f.temp)));
+    throw err;
+  }
+}
 
 export type StoredImage = {
   originalPath: string;
@@ -40,25 +72,31 @@ export async function storeCarnetImage(input: Buffer): Promise<StoredImage> {
 
   await mkdir(absolute(dir), { recursive: true });
 
-  const base = sharp(input, { failOn: "error" }).rotate();
+  const { normalized, thumb } = await decode(async () => {
+    const normalized = await sharp(input, DECODE)
+      .rotate()
+      .resize(ORIGINAL_MAX, ORIGINAL_MAX, {
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 88 })
+      .toBuffer({ resolveWithObject: true });
+    const thumb = await sharp(normalized.data)
+      .resize(THUMB_MAX, THUMB_MAX, { fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 72 })
+      .toBuffer();
+    return { normalized, thumb };
+  });
 
-  const normalized = await base
-    .clone()
-    .resize(ORIGINAL_MAX, ORIGINAL_MAX, {
-      fit: "inside",
-      withoutEnlargement: true,
-    })
-    .jpeg({ quality: 88 })
-    .toBuffer({ resolveWithObject: true });
-
-  const thumb = await base
-    .clone()
-    .resize(THUMB_MAX, THUMB_MAX, { fit: "inside", withoutEnlargement: true })
-    .jpeg({ quality: 72 })
-    .toBuffer();
-
-  await writeFile(absolute(originalRel), normalized.data);
-  await writeFile(absolute(thumbRel), thumb);
+  try {
+    await writeAll([
+      { path: absolute(originalRel), data: normalized.data },
+      { path: absolute(thumbRel), data: thumb },
+    ]);
+  } catch (err) {
+    await deleteStored({ originalPath: originalRel, thumbPath: thumbRel });
+    throw err;
+  }
 
   return {
     originalPath: originalRel,
@@ -76,22 +114,30 @@ export async function rotateStoredImage(
   const q = (((Math.trunc(quarters) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
   const angle = q * 90;
 
-  const original = await sharp(await readFile(absolute(img.originalPath)), {
-    failOn: "error",
-  })
-    .rotate(angle)
-    .jpeg({ quality: 88 })
-    .toBuffer({ resolveWithObject: true });
-
-  const thumb = img.thumbPath
-    ? await sharp(await readFile(absolute(img.thumbPath)), { failOn: "error" })
-        .rotate(angle)
-        .jpeg({ quality: 72 })
-        .toBuffer()
+  const originalSource = await readFile(absolute(img.originalPath));
+  const thumbSource = img.thumbPath
+    ? await readFile(absolute(img.thumbPath))
     : null;
 
-  await writeFile(absolute(img.originalPath), original.data);
-  if (thumb && img.thumbPath) await writeFile(absolute(img.thumbPath), thumb);
+  const { original, thumb } = await decode(async () => ({
+    original: await sharp(originalSource, DECODE)
+      .rotate(angle)
+      .jpeg({ quality: 88 })
+      .toBuffer({ resolveWithObject: true }),
+    thumb: thumbSource
+      ? await sharp(thumbSource, DECODE)
+          .rotate(angle)
+          .jpeg({ quality: 72 })
+          .toBuffer()
+      : null,
+  }));
+
+  await writeAll([
+    { path: absolute(img.originalPath), data: original.data },
+    ...(thumb && img.thumbPath
+      ? [{ path: absolute(img.thumbPath), data: thumb }]
+      : []),
+  ]);
 
   return { width: original.info.width, height: original.info.height };
 }

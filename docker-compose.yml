@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: racontine
       POSTGRES_DB: racontine
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - ./data/postgres:/var/lib/postgresql/data
     healthcheck:
@@ -27,7 +27,7 @@ services:
     volumes:
       - ./uploads:/app/uploads
     ports:
-      - "3010:3010"
+      - "127.0.0.1:3010:3010"
     depends_on:
       db:
         condition: service_healthy

@@ -101,7 +101,7 @@ export const createDailyNoteTool: McpTool = {
         },
       },
       async (input) => {
-        const result = await ctx.notes.create({ userId: ctx.user.id, ...input });
+        const result = await ctx.notes.create({ ...input, userId: ctx.user.id });
         if (!result.ok) return errorContent(result.error);
         return jsonContent({
           id: result.id,

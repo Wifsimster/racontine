@@ -259,7 +259,7 @@ export type Billing = {
   price: PlanPrice | null;
   canManage: boolean;
   hasSubscription: boolean;
-  billedTo: { name: string; email: string } | null;
+  billedTo: { name: string } | null;
 };
 
 export type AdminChildRow = {

@@ -9,6 +9,8 @@ import type {
   PageRepository,
   StoredImage,
 } from "../ports.js";
+import { ImageDecodeError, STORAGE_FAILURE } from "../domain/errors.js";
+import { errorText } from "../log.js";
 
 export const MAX_PAGES_PER_ENTRY = 20;
 export const MAX_SOUVENIRS_PER_ENTRY = 12;
@@ -124,13 +126,11 @@ export class PageService {
       );
       this.deps.logger.error("Ajout de pages impossible", {
         entryId: entry.id,
-        err: err instanceof Error ? err.message : err,
+        err: errorText(err),
       });
-      return {
-        ok: false,
-        httpCode: 422,
-        error: "Image indécodable (format non supporté ou fichier corrompu).",
-      };
+      return err instanceof ImageDecodeError
+        ? { ok: false, httpCode: 422, error: err.message }
+        : { ok: false, httpCode: 507, error: STORAGE_FAILURE };
     }
 
     return {
@@ -190,13 +190,11 @@ export class PageService {
       );
       this.deps.logger.error("Ajout de photos impossible", {
         entryId: entry.id,
-        err: err instanceof Error ? err.message : err,
+        err: errorText(err),
       });
-      return {
-        ok: false,
-        httpCode: 422,
-        error: "Image indécodable (format non supporté ou fichier corrompu).",
-      };
+      return err instanceof ImageDecodeError
+        ? { ok: false, httpCode: 422, error: err.message }
+        : { ok: false, httpCode: 507, error: STORAGE_FAILURE };
     }
 
     return {
@@ -249,7 +247,7 @@ export class PageService {
     } catch (err) {
       this.deps.logger.error("Rotation impossible", {
         attachmentId: page.id,
-        err: err instanceof Error ? err.message : err,
+        err: errorText(err),
       });
       return {
         ok: false,

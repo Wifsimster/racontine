@@ -6,9 +6,10 @@ import { createAuthMiddleware, APIError } from "better-auth/api";
 import { db } from "./db/index.js";
 import * as schema from "./db/schema.js";
 import { config } from "./config.js";
-import { deliverLink } from "./notify.js";
+import { queueLink } from "./notify.js";
 import { getSettings } from "./settings.js";
 import { ownerUserId } from "./access.js";
+import { resetUnprovenAccount, revokeAgentAccess } from "./account-access.js";
 
 export const auth = betterAuth({
   secret: config.auth.secret,
@@ -29,15 +30,26 @@ export const auth = betterAuth({
     requireEmailVerification: false,
 
     async sendResetPassword({ user, url }) {
-      await deliverLink(
+      queueLink(
         user.email,
         "Réinitialiser votre mot de passe Racontine",
         url,
         "mot-de-passe",
       );
     },
+    onPasswordReset: ({ user }) => revokeAgentAccess(user.id),
     resetPasswordTokenExpiresIn: 60 * 60,
     revokeSessionsOnPasswordReset: true,
+  },
+  databaseHooks: {
+    user: {
+      update: {
+        async after(user, ctx) {
+          if (ctx?.path === "/magic-link/verify" && user.emailVerified)
+            await resetUnprovenAccount(user.id);
+        },
+      },
+    },
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
@@ -59,7 +71,7 @@ export const auth = betterAuth({
     magicLink({
       async sendMagicLink({ email, url }) {
         if (!(await magicLinkMayOpen(email))) return;
-        await deliverLink(
+        queueLink(
           email,
           "Votre lien de connexion Racontine",
           url,

@@ -7,6 +7,7 @@ import {
   entries,
   entries as entryRows,
   entryItems,
+  invitations as invitationRows,
   memberships as membershipRows,
   pushSubscriptions,
   subscriptions as subscriptionRows,
@@ -647,6 +648,40 @@ if (livre.kind === "book") {
 assert.equal((await loadYearBook({ userId: invitee, childId: tChild.id, year: 2026 })).kind, "denied");
 await db.delete(children).where(eq(children.id, tChild.id));
 ok("tendances et livre de l'année ne lisent que le publié, et seulement pour les proches");
+
+const [recent] = await db
+  .insert(entries)
+  .values({ childId: child.id, date: "2026-12-01", status: "processing" })
+  .returning();
+await repo.reclaimProcessing("interrompue", new Date(Date.now() - 600_000));
+const statusOf = async (id: string) =>
+  (await db.select().from(entries).where(eq(entries.id, id)))[0]!.status;
+assert.equal(await statusOf(recent!.id), "processing");
+await repo.reclaimProcessing("interrompue", new Date(Date.now() + 600_000));
+assert.equal(await statusOf(recent!.id), "failed");
+ok("la reprise périodique épargne une lecture récente");
+
+const issuer = `it-${randomUUID()}`;
+await db.insert(user).values({ id: issuer, name: "Ex", email: `${issuer}@example.test` });
+await memberships.upsert(child.id, issuer, "admin");
+const invite = (invitedBy: string) => ({
+  childId: child.id,
+  email: `${randomUUID()}@example.test`,
+  token: randomUUID(),
+  invitedBy,
+  expiresAt: new Date(Date.now() + 86_400_000),
+});
+const [theirs, mineToo] = await db
+  .insert(invitationRows)
+  .values([invite(issuer), invite(owner)])
+  .returning();
+assert.equal(await memberships.remove(child.id, issuer), "ok");
+const invitationStatus = async (id: string) =>
+  (await db.select().from(invitationRows).where(eq(invitationRows.id, id)))[0]!.status;
+assert.equal(await invitationStatus(theirs!.id), "revoked");
+assert.equal(await invitationStatus(mineToo!.id), "pending");
+await db.delete(user).where(eq(user.id, issuer));
+ok("retirer un proche révoque les invitations qu'il avait émises, et elles seules");
 
 const reclaimed = await repo.reclaimProcessing("interrompue");
 console.log("  ok — reclaimProcessing :", reclaimed, "journée(s) orpheline(s)");

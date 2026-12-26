@@ -1,4 +1,5 @@
 import { isIsoDate } from "../domain/dates.js";
+import { errorText } from "../log.js";
 import { isItemType, type ItemRow } from "../domain/entry-items.js";
 import { isSource } from "../domain/entry-metadata.js";
 import {
@@ -185,7 +186,7 @@ export class EntryEditingService {
       } catch (err) {
         this.deps.logger.error("Fichier non effacé", {
           path: file.originalPath,
-          err: err instanceof Error ? err.message : err,
+          err: errorText(err),
         });
       }
     }

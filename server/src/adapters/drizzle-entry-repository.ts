@@ -1,4 +1,4 @@
-import { and, count, eq, ne } from "drizzle-orm";
+import { and, count, eq, lt, ne } from "drizzle-orm";
 import { db as defaultDb } from "../db/index.js";
 import {
   attachments,
@@ -166,11 +166,16 @@ export class DrizzleEntryRepository implements EntryRepository {
     return rows.length > 0;
   }
 
-  async reclaimProcessing(reason: string): Promise<number> {
+  async reclaimProcessing(reason: string, idleSince?: Date): Promise<number> {
     const rows = await this.db
       .update(entries)
       .set({ status: "failed", failureReason: reason, updatedAt: new Date() })
-      .where(eq(entries.status, "processing"))
+      .where(
+        and(
+          eq(entries.status, "processing"),
+          idleSince ? lt(entries.updatedAt, idleSince) : undefined,
+        ),
+      )
       .returning({ id: entries.id });
     return rows.length;
   }

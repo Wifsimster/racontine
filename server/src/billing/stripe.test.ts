@@ -224,3 +224,26 @@ test("plusieurs signatures v1 : une seule valide suffit (rotation de secret)", (
   const header = `t=${Math.floor(Date.now() / 1000)},v1=deadbeef,v1=${bonne}`;
   assert.doesNotThrow(() => constructEvent(payload, header, SECRET));
 });
+
+test("ouvrir un paiement ferme d'abord ceux du même foyer, et eux seuls", async () => {
+  const calls: string[] = [];
+  const api = new StripeClient({
+    apiKey: "sk_test_x",
+    fetchImpl: (async (url: string, init: RequestInit) => {
+      calls.push(`${init.method} ${url.replace("https://api.stripe.com/v1", "")}`);
+      return new Response(
+        JSON.stringify({
+          data: [
+            { id: "cs_1", client_reference_id: "user-1" },
+            { id: "cs_2", client_reference_id: "autre" },
+          ],
+        }),
+      );
+    }) as typeof fetch,
+  });
+  await api.expireOpenCheckouts("user-1");
+  assert.deepEqual(calls, [
+    "GET /checkout/sessions?status=open&limit=100",
+    "POST /checkout/sessions/cs_1/expire",
+  ]);
+});

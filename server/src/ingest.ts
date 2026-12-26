@@ -32,6 +32,6 @@ export function createTranscribedEntry(
   return transcribedNotes.create(input);
 }
 
-export function reclaimStuckEntries(): Promise<number> {
-  return carnetReading.reclaimStuck();
+export function reclaimStuckEntries(idleSince?: Date): Promise<number> {
+  return carnetReading.reclaimStuck(idleSince);
 }

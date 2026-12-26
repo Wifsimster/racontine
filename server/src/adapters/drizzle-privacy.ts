@@ -411,6 +411,14 @@ export class DrizzlePrivacyRepository implements PrivacyRepository {
           );
         if ((others?.n ?? 0) === 0) return false;
       }
+      await tx
+        .delete(invitations)
+        .where(
+          and(
+            eq(invitations.invitedBy, userId),
+            eq(invitations.status, "pending"),
+          ),
+        );
       const [gone] = await tx
         .delete(user)
         .where(eq(user.id, userId))

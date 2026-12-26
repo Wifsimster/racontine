@@ -36,12 +36,11 @@ export async function requireUser(req: FastifyRequest, reply: FastifyReply) {
 
 export async function authPlugin(app: FastifyInstance) {
   app.removeAllContentTypeParsers();
-  app.addContentTypeParser("*", (_req, payload, done) => {
-    const chunks: Buffer[] = [];
-    payload.on("data", (c: Buffer) => chunks.push(c));
-    payload.on("end", () => done(null, Buffer.concat(chunks)));
-    payload.on("error", done);
-  });
+  app.addContentTypeParser(
+    "*",
+    { parseAs: "buffer", bodyLimit: 1024 * 1024 },
+    (_req, body, done) => done(null, body),
+  );
 
   app.route({
     method: ["GET", "POST"],

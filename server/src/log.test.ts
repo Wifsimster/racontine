@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { describeFailure, redactUrl } from "./log.js";
+import { describeError, errorText, describeFailure, redactUrl } from "./log.js";
 
 test("redactUrl masque le jeton d'invitation dans le chemin", () => {
   assert.equal(
@@ -113,4 +113,18 @@ test("un 4xx sans message ne rend pas une phrase vide", () => {
   const out = describeFailure({ statusCode: 400 });
   assert.equal(out.status, 400);
   assert.equal(out.body.error, "requête refusée");
+});
+
+test("une requête SQL en échec ne journalise jamais ses paramètres", () => {
+  const failed = Object.assign(
+    new Error("Failed query: insert into entries\nparams: Lou a de la fièvre", {
+      cause: Object.assign(new Error("connexion perdue"), { code: "08006" }),
+    }),
+    { query: "insert into entries", params: ["Lou a de la fièvre"] },
+  );
+  const logged = JSON.stringify(describeError(failed));
+  assert.doesNotMatch(logged, /fièvre/);
+  assert.match(logged, /08006/);
+  assert.match(logged, /connexion perdue/);
+  assert.equal(errorText(new Error("simple")), "simple");
 });
