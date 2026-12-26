@@ -2,6 +2,13 @@
 
 Toutes les versions notables de Racontine. Format issu des messages de commit conventionnels (`feat`, `fix`, …).
 
+# [1.53.0](https://github.com/Wifsimster/racontine/compare/v1.52.0...v1.53.0) (2026-12-26)
+
+
+### Features
+
+* **accueil:** montre ce qui distingue Racontine ([#158](https://github.com/Wifsimster/racontine/issues/158)) ([8d5073c](https://github.com/Wifsimster/racontine/commit/8d5073cc28cd431daf77a4c02c36bf40de944792))
+
 # [1.52.0](https://github.com/Wifsimster/racontine/compare/v1.51.4...v1.52.0) (2026-12-26)
 
 
