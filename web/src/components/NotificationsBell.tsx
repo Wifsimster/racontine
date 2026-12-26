@@ -120,8 +120,9 @@ export default function NotificationsBell() {
         <Bell />
         {unread > 0 && (
           <span
+            key={unread}
             aria-hidden="true"
-            className="absolute top-1 right-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground"
+            className="gomme absolute top-1 right-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground"
           >
             {unread > 9 ? "9+" : unread}
           </span>

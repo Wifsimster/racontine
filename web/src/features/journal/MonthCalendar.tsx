@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { Link } from "react-router-dom";
 import { Star } from "lucide-react";
 import type { Entry, ItemType } from "@/lib/types";
@@ -94,7 +94,11 @@ export function MonthCalendar({
           const highlight = list.some((e) => e.highlight);
           const types = typesOf(list).slice(0, 3);
           return (
-            <li key={iso}>
+            <li
+              key={iso}
+              className="gomme"
+              style={{ "--retard": `${day * 7}ms` } as CSSProperties}
+            >
               <Link
                 to={`/entries/${list[0].id}`}
                 aria-label={dayLabelFor(iso, list)}

@@ -101,7 +101,7 @@ export function NewSticker({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "sticker tilt-rr bg-primary px-2 py-0 font-sans text-xs text-primary-foreground",
+        "gomme sticker tilt-rr bg-primary px-2 py-0 font-sans text-xs text-primary-foreground",
         className,
       )}
     >
@@ -403,7 +403,7 @@ export function EntryCard({
               />
             </summary>
             {moments > 0 ? (
-              <ul id={detailId} className="flex flex-col gap-3 pt-2 pb-3">
+              <ul id={detailId} className="cascade flex flex-col gap-3 pt-2 pb-3">
                 {entry.items.map((it) => (
                   <ItemLine key={it.id} item={it} />
                 ))}

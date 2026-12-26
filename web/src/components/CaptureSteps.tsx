@@ -59,7 +59,7 @@ export function CaptureSteps({
               role="img"
               aria-label={SPOKEN[step.state]}
             >
-              {step.state === "done" && <Check className="size-4" />}
+              {step.state === "done" && <Check className="gomme size-4" />}
               {step.state === "current" && (
                 <span className="size-2 rounded-full bg-foreground" />
               )}

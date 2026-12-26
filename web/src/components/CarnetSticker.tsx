@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { cn } from "@/lib/utils";
 
 export function CarnetSticker({ className }: { className?: string }) {
@@ -27,6 +29,8 @@ export function CarnetSticker({ className }: { className?: string }) {
       <path
         d="M112 78q3.500 12.500 16 16-12.500 3.500-16 16-3.500-12.500-16-16 12.500-3.500 16-16Z"
         fill="var(--spark)"
+        className="gomme"
+        style={{ "--retard": "200ms" } as CSSProperties}
       />
     </svg>
   );

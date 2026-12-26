@@ -402,14 +402,16 @@ export function Receipt({
       role="status"
       className="rise-enter flex items-start gap-3 rounded-xl border border-success bg-success-bg px-4 py-3"
     >
-      {published ? (
-        <Send aria-hidden="true" className="mt-1 size-4 shrink-0 text-success" />
-      ) : (
-        <BookOpenText
-          aria-hidden="true"
-          className="mt-1 size-4 shrink-0 text-success"
-        />
-      )}
+      <span
+        aria-hidden="true"
+        className="gomme tilt-ll grid size-10 shrink-0 place-items-center rounded-full bg-card text-success shadow-card"
+      >
+        {published ? (
+          <Send className="envol size-5" />
+        ) : (
+          <BookOpenText className="size-5" />
+        )}
+      </span>
       <div className="min-w-0 flex-1">
         <p className="text-ui font-bold text-success">{title}</p>
         <p className="mt-0.5 text-meta text-success">{body}</p>
