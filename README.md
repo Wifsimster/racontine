@@ -1,70 +1,79 @@
 <h1 align="center">Racontine</h1>
 
 <p align="center">
-  Votre carnet de liaison, dématérialisé sans rien demander à la nounou.
+  <strong>La nounou écrit à la main. Vos proches lisent une histoire.</strong>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/apercu.webp" width="300" alt="Une page du carnet photographiée devient une journée racontée dans le journal">
+  <img src="docs/screenshots/apercu.webp" width="380" alt="La page manuscrite du carnet, un mot signalé à vérifier, et la journée racontée qui en est tirée">
 </p>
 
 <p align="center">
   Le soir, vous photographiez la page du carnet.<br>
-  Racontine la lit et en fait une petite histoire que vos proches peuvent lire.
+  Racontine en fait une journée racontée, que vous relisez avant de la partager.
 </p>
 
 <p align="center">
   <a href="https://racontine.battistella.ovh/">Essayer Racontine</a>
 </p>
 
+**Ce qui fait la différence**
+
+- **La nounou ne change rien.** Ni compte, ni application, ni nouvelle habitude : elle garde son carnet et son stylo.
+- **Un récit, pas un tableau.** La journée se lit comme une histoire, avec son temps fort, et la page manuscrite reste à côté.
+- **Racontine avoue ses doutes.** Un mot illisible est signalé, et c'est vous qui tranchez.
+- **Mamie clique, et elle lit.** Pas de mot de passe, rien à installer, rien à payer.
+
 ---
 
-## Une photo, et c'est tout
+<p align="center"><em>Une même journée, de la page à la famille.</em></p>
+
+## La nounou ne change rien
 
 <p align="center">
-  <img src="docs/screenshots/01-photographier.png" width="300" alt="Écran de prise de vue avec une page de carnet manuscrite">
+  <img src="docs/screenshots/01-photographier.png" width="300" alt="La page manuscrite du jour, photographiée et prête à être racontée">
 </p>
 
 La nounou, la MAM ou la crèche continuent d'écrire dans leur cahier comme d'habitude.
 Vous prenez la page en photo, même un peu de travers. S'il y a plusieurs pages, vous les ajoutez toutes.
 
-## Vous gardez le dernier mot
+## Un doute ? Racontine vous le dit
 
 <p align="center">
-  <img src="docs/screenshots/02-relire.png" width="300" alt="Relecture d'une journée avec un mot signalé à vérifier">
+  <img src="docs/screenshots/02-relire.png" width="300" alt="Le mot « potiron » signalé à vérifier, avec « potimarron » comme autre lecture">
 </p>
 
-Racontine vous montre ce qu'elle a compris : les repas, la sieste, les activités, le petit mot de la fin.
-Quand une écriture lui résiste, elle vous le dit. Vous corrigez d'un geste, puis vous publiez.
+Quand une écriture lui résiste, Racontine montre le mot tel qu'il est écrit et propose d'autres lectures.
+Vous tranchez d'un geste, puis vous publiez. Rien ne part vers les proches avant.
 
-## Le journal de votre enfant
+## Une page devient une histoire
 
 <p align="center">
-  <img src="docs/screenshots/03-journal.png" width="300" alt="Le journal avec une journée racontée et son temps fort">
+  <img src="docs/screenshots/03-journal.png" width="300" alt="La journée racontée dans le journal, avec son temps fort et la photo de la page">
 </p>
 
-Chaque journée devient une carte avec un titre, un récit et le temps fort du jour.
-La photo de la page reste là, avec son écriture, comme dans le carnet.
+Chaque journée a son titre, son récit et son temps fort.
+La photo de la page reste là, avec l'écriture de celle ou celui qui l'a remplie.
 
-## Toute la journée, en un coup d'œil
+## De quoi parler au téléphone
 
 <p align="center">
-  <img src="docs/screenshots/04-journee.png" width="300" alt="Détail d'une journée : repas, sieste, activités, anecdote">
+  <img src="docs/screenshots/04-journee.png" width="300" alt="Détail de la journée : repas, sieste, activité, anecdote">
 </p>
 
-Ce qu'il a mangé, combien de temps il a dormi, ce qui l'a fait rire.
-Les grands-parents savent enfin quoi demander au téléphone.
+Ce que votre enfant a mangé, combien de temps il a dormi, ce qui l'a fait rire.
+Les grands-parents savent enfin quoi demander.
 
-## Une année entière, sans se perdre
+## Une année entière, sous le pouce
 
 <p align="center">
-  <img src="docs/screenshots/05-parcourir.png" width="300" alt="Vue compacte du journal, une journée par ligne">
+  <img src="docs/screenshots/05-parcourir.png" width="300" alt="Un calendrier du mois où chaque journée racontée est une case à toucher">
 </p>
 
-Passez en vue compacte : un calendrier par mois montre les journées racontées, il suffit de toucher un jour. Ou sautez directement à un mois.
+Un calendrier par mois montre les journées racontées, il suffit de toucher un jour. Ou sautez directement à un mois.
 Avec plusieurs enfants, chacun a son carnet.
 
-## Vous choisissez qui lit
+## Mamie clique, et elle lit
 
 <p align="center">
   <img src="docs/screenshots/06-partager.png" width="300" alt="Écran de partage pour inviter un proche par e-mail">

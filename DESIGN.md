@@ -374,6 +374,7 @@ shadcn `new-york`, `radix-ui`, `lucide-react` (45 imports). Installés :
 | `CarnetSticker` | le carnet fermé, dessiné en SVG (portes de connexion, capture vide) | `components/CarnetSticker.tsx` |
 | `CarnetOuvert` | la vignette de **tous** les états pleine page (vide, erreur, lecture, accès refusé) : le carnet ouvert et une gommette `icon` + `tone` ; ne pas poser d'icône nue à la place | `components/CarnetOuvert.tsx` |
 | Icônes de moments | `Repas`, `PetitDejeuner`, `Dejeuner`, `Gouter`, `Sieste`, `Activite`, `Anecdote`, `Sante`, `Humeur` : trait 2 px de Lucide et lavis `currentColor` à 22 %. Un moment ne prend jamais une icône Lucide générique ; `Sparkles` reste à Racontine | `components/moment-icons.ts` |
+| `Demonstration` | la preuve de l'accueil : une page manuscrite, un mot entouré, la journée racontée. Carnet fictif, dit comme tel ; ce qui est écrit dans le récit doit se lire sur la page | `features/accueil/Demonstration.tsx` |
 | `MemberRow` | ligne de membre partagée (Proches, Partager, Administration), avatar à initiales, rôle verrouillé en texte | `components/MemberRow.tsx` |
 | `Label` | Pas de `leading-none` | `ui/label.tsx` |
 | Couche `components` | `.titre-carnet`, `.titre-accent`, `.font-hand`, `.sticker`, `.postit`, `.tape` (+ `-blue`, `-green`, `-right`), `.polaroid`, `.tilt-l/r` (±1,5°), `.tilt-ll/rr` (±4°), `.paper-ruled` (+ `--plain`), `.carnet-story`, `.measure`, `.surtitre`, `.seam`, `.scrim`, `.skeleton` | `index.css` |
