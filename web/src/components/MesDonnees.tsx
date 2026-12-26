@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Download, ShieldX, TriangleAlert, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { CarnetRef, ErasurePreview } from "@/lib/types";
-import { signOut } from "@/lib/auth-client";
+import { signOut, useSession } from "@/lib/auth-client";
+import { clearPhotos } from "@/lib/photo-store";
+import { forgetDevice } from "@/lib/session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,13 +44,16 @@ export default function MesDonnees({ email }: { email?: string }) {
     }
   }
 
+  const owner = useSession().data?.user.id;
+
   async function leave() {
     setBusy("delete");
     setError(null);
     try {
       await api.deleteMyAccount(typed);
       await signOut().catch(() => {});
-      window.location.href = "/login";
+      await clearPhotos(owner).catch(() => {});
+      await forgetDevice();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Échec de l’effacement");
       setBusy(null);

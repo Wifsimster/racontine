@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { buildApp } from "../src/app.js";
 import { db } from "../src/db/index.js";
-import { children, memberships, user } from "../src/db/schema.js";
+import { children, mcpTokens, memberships, user } from "../src/db/schema.js";
 import { eq } from "drizzle-orm";
 import yauzl from "yauzl";
 
@@ -134,6 +134,78 @@ ok("le compte part, et ses adhésions avec lui");
 const after = await app.inject({ method: "GET", url: "/api/me", headers: { cookie: jar } });
 assert.equal(after.statusCode, 401);
 ok("le cookie survivant ne rouvre rien (401)");
+
+const linksSent: string[] = [];
+const print = console.log;
+console.log = (...args: unknown[]) => {
+  const link = String(args[0]).match(/https?:\/\/\S+/)?.[0];
+  if (link) linksSent.push(link);
+  else print(...args);
+};
+async function nextLink(): Promise<URL> {
+  for (let i = 0; i < 100 && !linksSent.length; i++)
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.ok(linksSent.length, "aucun lien envoyé");
+  return new URL(linksSent.shift()!);
+}
+const post = (url: string, payload: object) =>
+  app.inject({
+    method: "POST",
+    url,
+    headers: { "content-type": "application/json" },
+    payload: JSON.stringify(payload),
+  });
+const tokensOf = async (id: string) =>
+  (await db.select().from(mcpTokens).where(eq(mcpTokens.userId, id))).length;
+const plantToken = (id: string) =>
+  db.insert(mcpTokens).values({
+    userId: id,
+    name: "agent",
+    tokenHash: `hash-${id}-${Date.now()}`,
+    tokenPrefix: "rct_",
+  });
+
+const claimed = `mamie-${Date.now()}@example.test`;
+const squat = await post("/api/auth/sign-up/email", {
+  email: claimed,
+  password,
+  name: "Inconnu",
+});
+assert.equal(squat.statusCode, 200, squat.body);
+const claimedId = JSON.parse(squat.body).user.id as string;
+await plantToken(claimedId);
+
+assert.equal((await post("/api/auth/sign-in/magic-link", { email: claimed })).statusCode, 200);
+const magic = await nextLink();
+await app.inject({ method: "GET", url: magic.pathname + magic.search });
+assert.equal(await tokensOf(claimedId), 0);
+ok("prouver son adresse évince les accès posés avant par quelqu'un d'autre");
+
+await plantToken(claimedId);
+assert.equal((await post("/api/auth/sign-in/magic-link", { email: claimed })).statusCode, 200);
+const again = await nextLink();
+await app.inject({ method: "GET", url: again.pathname + again.search });
+assert.equal(await tokensOf(claimedId), 1);
+ok("se reconnecter par lien ne débranche pas ses propres agents");
+
+const asked = await post("/api/auth/request-password-reset", {
+  email: claimed,
+  redirectTo: "/reset-password",
+});
+assert.equal(asked.statusCode, 200, asked.body);
+const resetLink = await nextLink();
+const token =
+  resetLink.searchParams.get("token") ?? resetLink.pathname.split("/").pop()!;
+const reset = await post("/api/auth/reset-password", {
+  token,
+  newPassword: "un-tout-autre-mot-de-passe",
+});
+assert.equal(reset.statusCode, 200, reset.body);
+assert.equal(await tokensOf(claimedId), 0);
+ok("réinitialiser son mot de passe révoque aussi les agents");
+
+await db.delete(user).where(eq(user.id, claimedId));
+console.log = print;
 
 await app.close();
 console.log("\nLes routes tiennent, de la session au 401 final.");

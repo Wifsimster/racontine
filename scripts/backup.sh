@@ -1,12 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 OUT_DIR="./backups"
 KEEP_DAYS=14
 COMPOSE_FILE=""
 DB_SERVICE="db"
 
-usage() { sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() {
+  cat <<'EOF'
+Sauvegarde la base et les photos de Racontine, puis relit ce qui a été écrit.
+
+  ./scripts/backup.sh [options]
+
+  -o, --out DOSSIER    où écrire (défaut : ./backups)
+  -k, --keep JOURS     durée de conservation, 0 pour tout garder (défaut : 14)
+  -f, --file FICHIER   fichier docker compose à utiliser
+  -s, --service NOM    service Postgres (défaut : db)
+  -h, --help           cette aide
+
+Avec DATABASE_URL, la base est jointe directement, sans docker.
+Le fichier .env n'est PAS sauvegardé : gardez BETTER_AUTH_SECRET à part,
+sans lui les clés API enregistrées restent illisibles après restauration.
+EOF
+  exit "${1:-0}"
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -41,23 +59,31 @@ else
 fi
 
 STAMP="$(date +%Y-%m-%d-%H%M%S)"
-DEST="$OUT_DIR/$STAMP"
+FINAL="$OUT_DIR/$STAMP"
+DEST="$OUT_DIR/.en-cours-$STAMP"
 mkdir -p "$DEST"
 
-echo "→ Sauvegarde Racontine dans $DEST (source : $MODE)"
+echo "→ Sauvegarde Racontine dans $FINAL (source : $MODE)"
 
 DUMP="$DEST/base.dump"
 if [ "$MODE" = "url" ]; then
   pg_dump --format=custom --no-owner --no-privileges --file="$DUMP" "$DATABASE_URL"
 else
-  compose exec -T "$DB_SERVICE" \
-    pg_dump --format=custom --no-owner --no-privileges \
-      -U "${POSTGRES_USER:-racontine}" "${POSTGRES_DB:-racontine}" > "$DUMP"
+  compose exec -T "$DB_SERVICE" sh -c \
+    'exec pg_dump --format=custom --no-owner --no-privileges -U "$POSTGRES_USER" "${POSTGRES_DB:-$POSTGRES_USER}"' \
+    > "$DUMP"
 fi
 
 PHOTOS="$DEST/uploads.tar.gz"
 if [ -d "./uploads" ]; then
-  tar -czf "$PHOTOS" -C . uploads
+  TAR_STATUS=0
+  tar -czf "$PHOTOS" -C . uploads || TAR_STATUS=$?
+  if [ "$TAR_STATUS" -eq 1 ]; then
+    echo "  … des photos ont changé pendant l'archivage, l'archive reste lisible"
+  elif [ "$TAR_STATUS" -ne 0 ]; then
+    echo "✗ Archivage des photos en échec : sauvegarde INCOMPLÈTE, laissée dans $DEST" >&2
+    exit 1
+  fi
 else
   echo "  … aucun dossier uploads/ — rien à archiver de ce côté"
   PHOTOS=""
@@ -69,7 +95,7 @@ list_dump() {
   else compose exec -T "$DB_SERVICE" pg_restore --list < "$DUMP"; fi
 }
 if ! LISTING=$(list_dump 2>"$DEST/relecture.err"); then
-  echo "✗ Relecture impossible — la sauvegarde est CONSERVÉE mais NON VÉRIFIÉE :" >&2
+  echo "✗ Relecture impossible — la sauvegarde est CONSERVÉE dans $DEST mais NON VÉRIFIÉE :" >&2
   sed 's/^/    /' "$DEST/relecture.err" >&2
   exit 1
 fi
@@ -105,8 +131,10 @@ photos      : $FILES
 base        : base.dump ($(du -h "$DUMP" | cut -f1))
 uploads     : $PHOTOS_LINE
 
-Restauration : ./scripts/restore.sh $DEST
+Restauration : ./scripts/restore.sh $FINAL
 EOF
+
+mv "$DEST" "$FINAL"
 
 if [ "$KEEP_DAYS" -gt 0 ]; then
   PURGED=0
@@ -119,4 +147,4 @@ if [ "$KEEP_DAYS" -gt 0 ]; then
   [ "$PURGED" -gt 0 ] && echo "  · $PURGED sauvegarde(s) de plus de $KEEP_DAYS jours retirée(s)"
 fi
 
-echo "✓ Sauvegarde terminée : $DEST ($(du -sh "$DEST" | cut -f1))"
+echo "✓ Sauvegarde terminée : $FINAL ($(du -sh "$FINAL" | cut -f1))"

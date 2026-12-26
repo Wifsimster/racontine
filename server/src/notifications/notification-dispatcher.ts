@@ -1,4 +1,5 @@
 import type { Logger } from "../ports.js";
+import { errorText } from "../log.js";
 import { describeBatch, planDispatch, type DispatchBatch } from "./dispatch-plan.js";
 import type {
   NotificationChannel,
@@ -34,7 +35,7 @@ export class NotificationDispatcher {
     const safeTick = () => {
       this.tick().catch((err) =>
         this.deps.logger.error("Envoi des notifications en échec", {
-          err: err instanceof Error ? err.message : err,
+          err: errorText(err),
         }),
       );
     };
@@ -91,7 +92,7 @@ export class NotificationDispatcher {
             await this.deps.pending.markEmailed(batch.notificationIds, deliveredAt);
         } catch (err) {
           this.deps.logger.error(`Canal « ${channel.name} » en échec`, {
-            err: err instanceof Error ? err.message : err,
+            err: errorText(err),
           });
         }
       }),

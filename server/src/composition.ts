@@ -56,7 +56,7 @@ import { SharingService } from "./services/sharing-service.js";
 import { TranscribedNoteService } from "./services/transcribed-note-service.js";
 
 const logger = new ConsoleLogger();
-const background = new FireAndForgetRunner(logger);
+export const background = new FireAndForgetRunner(logger);
 const entries = new DrizzleEntryRepository();
 const revisions = new DrizzleEntryRevisionRepository();
 const attachments = new DrizzleAttachmentRepository();
@@ -106,6 +106,7 @@ export const ingestService = new IngestService({
   access,
   paywall,
   reading: carnetReading,
+  logger,
 });
 
 export const childrenService = new ChildrenService(new DrizzleChildRepository());

@@ -1,4 +1,5 @@
 import webpush from "web-push";
+import { errorText } from "./log.js";
 import { eq } from "drizzle-orm";
 import { db } from "./db/index.js";
 import { pushSubscriptions } from "./db/schema.js";
@@ -58,11 +59,12 @@ export type PushPayload = {
   body: string;
   url?: string;
   tag?: string;
+  ttlSeconds?: number;
 };
 
 export async function sendPushToUser(
   userId: string,
-  payload: PushPayload,
+  { ttlSeconds, ...payload }: PushPayload,
 ): Promise<void> {
   if (!ensureConfigured()) return;
 
@@ -81,6 +83,7 @@ export async function sendPushToUser(
         await webpush.sendNotification(
           { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
           body,
+          { timeout: 10_000, ...(ttlSeconds ? { TTL: ttlSeconds } : {}) },
         );
       } catch (err) {
         const code = (err as { statusCode?: number }).statusCode;
@@ -91,7 +94,7 @@ export async function sendPushToUser(
         } else {
           console.error(
             "[push] échec d'envoi :",
-            err instanceof Error ? err.message : err,
+            errorText(err),
           );
         }
       }

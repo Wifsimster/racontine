@@ -6,6 +6,7 @@ import {
   FakeAttachmentRepository,
   FakeEntryRepository,
   FakeImageStore,
+  FakeLogger,
   FakePaywall,
   entryRecord,
 } from "../testing/fakes.js";
@@ -26,6 +27,7 @@ function build(
   const images = new FakeImageStore();
   const reads: { entryId: string; paths: string[]; userId: string }[] = [];
   const service = new IngestService({
+    logger: new FakeLogger(),
     entries,
     attachments,
     images,
@@ -221,4 +223,14 @@ test("le péage parle AVANT la clé d'API : la bonne phrase, pas la vraie d'à c
   assert.equal(result.ok, false);
   if (result.ok) return;
   assert.match(result.error, /abonnement/);
+});
+
+test("un disque plein n'accuse pas la photo, et se voit dans les journaux", async () => {
+  const { service, images } = build();
+  images.failNextWrite = new Error("ENOSPC: no space left on device");
+  const result = await service.ingest({ userId: "user-1", images: [Buffer.from("x")] });
+  assert.equal(result.ok, false);
+  if (result.ok) return;
+  assert.equal(result.httpCode, 507);
+  assert.doesNotMatch(result.error, /indécodable/);
 });

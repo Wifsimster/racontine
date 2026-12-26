@@ -451,7 +451,20 @@ qui permet de limiter le débit **par visiteur** : sans cette liste, toutes les
 requêtes tombent dans un seau unique, et trois tentatives de connexion ratées
 par un inconnu bloquent la connexion de toute la famille pendant dix secondes.
 Si vous exposez l'API directement, resserrez la liste — un client peut sinon
-se fabriquer l'adresse de son choix. Mise à jour : `docker compose -f
+se fabriquer l'adresse de son choix. Le défaut fait aussi confiance à tout le
+réseau local : si des inconnus s'y connectent, n'y laissez que l'adresse du
+reverse proxy et celle du réseau docker.
+
+**Ce que le serveur refuse au démarrage.** En production, il s'arrête si
+`BETTER_AUTH_SECRET` est absent ou resté à sa valeur d'exemple, si
+`DATABASE_URL` manque, si `APP_TIMEZONE` n'est pas un fuseau connu
+(`Europe/Paris` par défaut : c'est lui qui décide du jour d'une page et de
+l'heure des rappels) ou si `TRUSTED_PROXIES` est mal formé. Il se contente
+d'avertir quand `WEB_BASE_URL` pointe sur localhost, quand
+`BETTER_AUTH_URL` n'est pas en https ou quand une seule des deux clés VAPID est
+renseignée.
+
+**Mise à jour** : `docker compose -f
 docker-compose.prod.yml pull && … up -d`.
 
 ## Sauvegarde et restauration
@@ -473,8 +486,9 @@ table), `uploads.tar.gz` et un `manifeste.txt` qui dit **de quelle version elle
 vient** — utile le jour où l'on restaure.
 
 > **Une sauvegarde non vérifiée n'est pas une sauvegarde.** Le script relit
-> toujours ce qu'il vient d'écrire (`pg_restore --list`, `tar -t`) et **efface
-> l'archive** plutôt que de laisser croire qu'elle existe. Le moment de
+> toujours ce qu'il vient d'écrire (`pg_restore --list`, `tar -t`). Tant que
+> cette relecture n'a pas réussi, le dossier s'appelle `.en-cours-…` : il est
+> conservé, mais ne passe pas pour une sauvegarde valide. Le moment de
 > découvrir qu'un dump est illisible, c'est maintenant.
 
 **En cron, sur le homelab** — tous les jours à 3h15 :
@@ -489,9 +503,17 @@ sur le disque qu'elle sauvegarde ne survit pas à ce disque.
 **Restaurer :**
 
 ```bash
-./scripts/restore.sh ./backups/2026-09-17-031500
-docker compose -f docker-compose.prod.yml up -d server   # réapplique les migrations
+./scripts/restore.sh ./backups/2026-09-17-031500 -f docker-compose.prod.yml
 ```
+
+Le script arrête `server` et `web`, remplace la base **en une seule
+transaction** (en cas d'échec, l'ancienne reste en place), échange les photos,
+puis relance les deux services : les migrations se réappliquent au démarrage.
+
+**Gardez `.env` à part.** Il n'est pas dans la sauvegarde, exprès : elle
+partirait sinon avec les clés de la maison. Mais sans le même
+`BETTER_AUTH_SECRET`, les clés API Anthropic enregistrées sont illisibles et
+chacun doit ressaisir la sienne. Un gestionnaire de mots de passe suffit.
 
 La restauration **détruit** ce qu'elle remplace : elle demande de taper
 « restaurer », et met les photos existantes de côté (`uploads.avant-
@@ -504,6 +526,10 @@ demande de remettre d'abord la version notée dans le manifeste.
 > serveur**, donc à chaque déploiement, donc à chaque merge sur `main`. Une
 > migration qui se passe mal sur une base non sauvegardée, c'est le journal de
 > l'enfance de quelqu'un, perdu — il n'y a pas de corbeille.
+
+Le déploiement automatique (`deploy.yml`) prend d'ailleurs un dump juste avant
+de redémarrer le serveur, dans `backups/deploiements/` (les dix derniers sont
+gardés). Il ne contient que la base : il ne remplace pas la sauvegarde quotidienne.
 
 Essayez la restauration **une fois**, sur une base jetable, avant d'en avoir
 besoin pour de vrai. C'est la seule façon de savoir que la sauvegarde marche.

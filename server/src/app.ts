@@ -1,10 +1,10 @@
-import Fastify from "fastify";
+import Fastify, { type FastifyRequest } from "fastify";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
 import rateLimit from "@fastify/rate-limit";
 import { dbHealthy } from "./db/index.js";
 import { config, validateConfig } from "./config.js";
-import { describeFailure, redactUrl } from "./log.js";
+import { describeError, describeFailure, redactUrl } from "./log.js";
 import { authPlugin } from "./plugins/auth.js";
 import { adminRoutes } from "./routes/admin.js";
 import { entriesRoutes } from "./routes/entries.js";
@@ -21,14 +21,15 @@ import { privacyRoutes } from "./routes/privacy.js";
 import { MAX_PAGES_PER_ENTRY } from "./services/page-service.js";
 
 const COSTLY_ROUTES = [
-  /^\/api\/entries\/ingest\b/,
-  /^\/api\/mcp\/uploads\b/,
+  /^\/api\/entries\/ingest$/,
+  /^\/api\/entries\/:id\/souvenirs$/,
+  /^\/api\/mcp(\/uploads)?$/,
   /^\/api\/invitations\/token\//,
-  /^\/api\/mcp(\?|$)/,
-  /^\/api\/me\/export\b/,
+  /^\/api\/me\/export$/,
 ];
 
-const isCostly = (url: string) => COSTLY_ROUTES.some((re) => re.test(url));
+const isCostly = (req: FastifyRequest) =>
+  COSTLY_ROUTES.some((re) => re.test(req.routeOptions.url ?? ""));
 
 export async function buildApp() {
   validateConfig();
@@ -37,6 +38,7 @@ export async function buildApp() {
     trustProxy: config.trustedProxies,
     logger: {
       serializers: {
+        err: describeError,
         req(req) {
           return {
             method: req.method,
@@ -53,8 +55,8 @@ export async function buildApp() {
   await app.register(rateLimit, {
     global: true,
     timeWindow: "1 minute",
-    max: (req) => (isCostly(req.url) ? 30 : 600),
-    keyGenerator: (req) => `${isCostly(req.url) ? "costly" : "std"}:${req.ip}`,
+    max: (req) => (isCostly(req) ? 30 : 600),
+    keyGenerator: (req) => `${isCostly(req) ? "costly" : "std"}:${req.ip}`,
     allowList: (req) => req.url === "/api/health",
     errorResponseBuilder: (_req, ctx) => {
       const err = new Error(
@@ -89,10 +91,12 @@ export async function buildApp() {
     return reply.code(status).send(body);
   });
 
-  app.get("/api/health", async () => ({
-    status: "ok",
-    db: (await dbHealthy()) ? "up" : "down",
-  }));
+  app.get("/api/health", async (_req, reply) => {
+    const up = await dbHealthy();
+    return reply
+      .code(up ? 200 : 503)
+      .send({ status: up ? "ok" : "degraded", db: up ? "up" : "down" });
+  });
 
   await app.register(authPlugin);
 

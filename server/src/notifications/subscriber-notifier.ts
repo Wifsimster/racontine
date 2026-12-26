@@ -1,4 +1,5 @@
 import type { Logger, PublicationNotifier } from "../ports.js";
+import { errorText } from "../log.js";
 import { formatDateFr } from "./dispatch-plan.js";
 import type {
   NotificationLog,
@@ -41,7 +42,7 @@ export class SubscriberNotifier implements PublicationNotifier {
         });
     } catch (err) {
       this.deps.logger.error("Échec de la notification des abonnés", {
-        err: err instanceof Error ? err.message : err,
+        err: errorText(err),
       });
     }
   }

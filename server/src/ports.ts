@@ -124,7 +124,7 @@ export interface EntryRepository {
   ): Promise<boolean>;
   failIfProcessing(entryId: string, reason: string): Promise<boolean>;
   claimFailedForRetry(entryId: string): Promise<boolean>;
-  reclaimProcessing(reason: string): Promise<number>;
+  reclaimProcessing(reason: string, idleSince?: Date): Promise<number>;
 }
 
 export interface AttachmentRepository {

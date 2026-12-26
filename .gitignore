@@ -17,3 +17,7 @@ uploads/
 Thumbs.db
 .idea/
 .vscode/
+
+backups/
+uploads.avant-restauration-*/
+.restauration-*/

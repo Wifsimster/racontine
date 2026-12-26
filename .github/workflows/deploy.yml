@@ -27,7 +27,7 @@ jobs:
         working-directory: /opt/docker/racontine
     steps:
       - name: Login to GHCR
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -36,8 +36,28 @@ jobs:
       - name: Pull latest image(s)
         run: docker compose pull
 
+      - name: Dump the database before migrations run
+        run: |
+          umask 077
+          if ! docker compose ps --status running --services | grep -qx db; then
+            echo "::warning::Service db absent ou arrêté : déploiement sans sauvegarde préalable."
+            exit 0
+          fi
+          dest=./backups/deploiements
+          if ! mkdir -p "$dest" 2>/dev/null || [ ! -w "$dest" ]; then
+            dest="$HOME/racontine-deploiements"
+            mkdir -p "$dest"
+          fi
+          file="$dest/$(date +%Y-%m-%d-%H%M%S).dump"
+          docker compose exec -T db sh -c \
+            'exec pg_dump --format=custom --no-owner --no-privileges -U "$POSTGRES_USER" "${POSTGRES_DB:-$POSTGRES_USER}"' \
+            > "$file.partiel"
+          mv "$file.partiel" "$file"
+          ls -1t "$dest"/*.dump | tail -n +11 | xargs -r rm --
+          echo "Base sauvegardée dans $file"
+
       - name: Reconcile stack
-        run: docker compose up -d
+        run: docker compose up -d --wait --wait-timeout 240
 
       - name: Show status
         run: docker compose ps

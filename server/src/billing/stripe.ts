@@ -56,7 +56,12 @@ async function call(
 
   let res: Response;
   try {
-    res = await fetchImpl(url, { method: init.method, headers, body });
+    res = await fetchImpl(url, {
+      method: init.method,
+      headers,
+      body,
+      signal: AbortSignal.timeout(10_000),
+    });
   } catch (err) {
     throw new StripeError(
       `Stripe est injoignable (${err instanceof Error ? err.message : "réseau"}).`,
@@ -197,6 +202,23 @@ export class StripeClient {
     if (typeof url !== "string")
       throw new StripeError("Stripe n'a pas renvoyé d'adresse de paiement.", 502);
     return { id: String(session.id ?? ""), url };
+  }
+
+  async expireOpenCheckouts(reference: string): Promise<void> {
+    const list = await call(
+      this.apiKey,
+      "/checkout/sessions?status=open&limit=100",
+      { method: "GET" },
+      this.fetchImpl,
+    );
+    for (const session of (list.data ?? []) as StripeObject[])
+      if (session.client_reference_id === reference)
+        await call(
+          this.apiKey,
+          `/checkout/sessions/${encodeURIComponent(String(session.id))}/expire`,
+          { method: "POST" },
+          this.fetchImpl,
+        );
   }
 
   async createPortalSession(params: {

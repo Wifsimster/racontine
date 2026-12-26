@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { findMalformedProxies } from "./config.js";
+import { findMalformedProxies, isLocalUrl, isPlaceholderSecret } from "./config.js";
 
 test("accepte une IPv4 et un CIDR IPv4", () => {
   assert.deepEqual(
@@ -58,4 +58,15 @@ test("ne signale que les entrées fautives d'une liste mixte", () => {
 
 test("une liste vide n'est pas une erreur", () => {
   assert.deepEqual(findMalformedProxies([]), []);
+});
+
+test("le secret d'exemple n'est pas un secret", () => {
+  assert.equal(isPlaceholderSecret("change-me-openssl-rand-hex-32"), true);
+  assert.equal(isPlaceholderSecret("9f2c4e1ab07d"), false);
+});
+
+test("une adresse locale est reconnue comme telle", () => {
+  assert.equal(isLocalUrl("http://localhost:5173"), true);
+  assert.equal(isLocalUrl("https://carnet.exemple.fr"), false);
+  assert.equal(isLocalUrl("https://localhost.exemple.fr"), false);
 });

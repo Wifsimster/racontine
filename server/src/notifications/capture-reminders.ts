@@ -1,10 +1,13 @@
 import type { Logger } from "../ports.js";
+import { errorText } from "../log.js";
 import type { PushPayload } from "../push.js";
 import {
   decideReminder,
   localDay,
   reminderMessage,
 } from "../domain/capture-reminder.js";
+
+const REMINDER_TTL_SECONDS = 4 * 60 * 60;
 
 export type ReminderCandidate = {
   userId: string;
@@ -52,7 +55,7 @@ export class CaptureReminderScheduler {
     const safeTick = () => {
       this.tick().catch((err) =>
         this.deps.logger.error("Rappels de capture en échec", {
-          err: err instanceof Error ? err.message : err,
+          err: errorText(err),
         }),
       );
     };
@@ -85,12 +88,15 @@ export class CaptureReminderScheduler {
       try {
         await this.deps.push.send(
           c.userId,
-          reminderMessage(c.childId, c.childName, this.deps.webBaseUrl),
+          {
+            ...reminderMessage(c.childId, c.childName, this.deps.webBaseUrl),
+            ttlSeconds: REMINDER_TTL_SECONDS,
+          },
         );
         sent++;
       } catch (err) {
         this.deps.logger.error("Rappel de capture non envoyé", {
-          err: err instanceof Error ? err.message : err,
+          err: errorText(err),
         });
       }
     }

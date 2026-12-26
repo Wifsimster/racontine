@@ -61,6 +61,35 @@ export function describeFailure(err: unknown): {
   };
 }
 
+export function errorText(err: unknown): string {
+  let current = err;
+  for (let depth = 0; depth < 5 && isQueryError(current); depth++) {
+    if (!current.cause) return "requête SQL en échec";
+    current = current.cause;
+  }
+  const message = current instanceof Error ? current.message : String(current);
+  return current === err ? message : `SQL ${sqlStateOf(current)} : ${message}`;
+}
+
+export function describeError(err: unknown): {
+  type: string;
+  message: string;
+  stack: string;
+} {
+  const frames = err instanceof Error ? (err.stack ?? "").split("\n") : [];
+  return {
+    type: err instanceof Error ? err.name : typeof err,
+    message: errorText(err),
+    stack: frames.filter((line) => /^\s+at /.test(line)).join("\n"),
+  };
+}
+
+function isQueryError(err: unknown): err is { cause?: unknown } {
+  return (
+    typeof err === "object" && err !== null && "query" in err && "params" in err
+  );
+}
+
 function sqlStateOf(err: unknown): string {
   let current: unknown = err;
   for (let depth = 0; current && depth < 5; depth++) {

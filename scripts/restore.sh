@@ -1,12 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 077
 
 COMPOSE_FILE=""
 DB_SERVICE="db"
 ASSUME_YES=0
 SRC=""
 
-usage() { sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() {
+  cat <<'EOF'
+Remplace la base et les photos de Racontine par celles d'une sauvegarde.
+
+  ./scripts/restore.sh DOSSIER [options]
+
+  -f, --file FICHIER   fichier docker compose à utiliser
+  -s, --service NOM    service Postgres (défaut : db)
+  -y, --yes            ne pas demander confirmation
+  -h, --help           cette aide
+
+Le serveur est arrêté pendant l'opération puis relancé. La base est remplacée
+en une seule transaction : en cas d'échec, l'ancienne reste en place.
+Avec DATABASE_URL, la base est jointe directement : arrêtez le serveur vous-même.
+EOF
+  exit "${1:-0}"
+}
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -66,38 +83,70 @@ if [ "$ASSUME_YES" -ne 1 ]; then
   [ "$answer" = "restaurer" ] || { echo "Annulé — rien n'a été touché."; exit 0; }
 fi
 
-echo "→ Restauration de la base…"
-if [ "$MODE" = "url" ]; then
-  pg_restore --clean --if-exists --no-owner --no-privileges \
-    --dbname="$DATABASE_URL" "$DUMP" 2>&1 | grep -v "^pg_restore: warning" || true
-else
-  compose exec -T "$DB_SERVICE" \
-    pg_restore --clean --if-exists --no-owner --no-privileges \
-      -U "${POSTGRES_USER:-racontine}" -d "${POSTGRES_DB:-racontine}" \
-    < "$DUMP" 2>&1 | grep -v "^pg_restore: warning" || true
-fi
+WORK="$(mktemp -d ./.restauration-XXXXXX)"
+STOPPED=""
+cleanup() {
+  rm -rf "$WORK"
+  if [ -n "$STOPPED" ]; then
+    echo "→ Relance de : $STOPPED"
+    compose up -d --force-recreate $STOPPED
+  fi
+}
+trap cleanup EXIT
 
 if [ -f "$PHOTOS" ]; then
+  echo "→ Extraction des photos…"
+  tar -xzf "$PHOTOS" -C "$WORK"
+  [ -d "$WORK/uploads" ] || { echo "✗ L'archive ne contient pas uploads/ — on ne touche à rien." >&2; exit 1; }
+fi
+
+echo "→ Préparation de la base…"
+SQL="$WORK/base.sql"
+echo "set client_min_messages = warning; drop schema if exists drizzle cascade; drop schema if exists public cascade; create schema public;" > "$SQL"
+if [ "$MODE" = "url" ]; then
+  pg_restore --no-owner --no-privileges --file=- "$DUMP" >> "$SQL"
+else
+  compose exec -T "$DB_SERVICE" pg_restore --no-owner --no-privileges --file=- < "$DUMP" >> "$SQL"
+  for service in server web; do
+    if compose ps --status running --services | grep -qx "$service"; then STOPPED="$STOPPED $service"; fi
+  done
+  if [ -n "$STOPPED" ]; then
+    echo "→ Arrêt de :$STOPPED"
+    compose stop $STOPPED
+  fi
+fi
+sed -i '/^CREATE SCHEMA public;$/d' "$SQL"
+
+echo "→ Restauration de la base…"
+if [ "$MODE" = "url" ]; then
+  psql --quiet --no-psqlrc --single-transaction -v ON_ERROR_STOP=1 -o /dev/null "$DATABASE_URL" < "$SQL"
+else
+  compose exec -T "$DB_SERVICE" sh -c \
+    'exec psql --quiet --no-psqlrc --single-transaction -v ON_ERROR_STOP=1 -o /dev/null -U "$POSTGRES_USER" "${POSTGRES_DB:-$POSTGRES_USER}"' \
+    < "$SQL"
+fi
+
+if [ -d "$WORK/uploads" ]; then
   if [ -d "./uploads" ]; then
     KEEP="uploads.avant-restauration-$(date +%Y%m%d-%H%M%S)"
     mv ./uploads "./$KEEP"
     echo "  · photos précédentes mises de côté dans ./$KEEP"
   fi
-  echo "→ Restauration des photos…"
-  tar -xzf "$PHOTOS" -C .
+  mv "$WORK/uploads" ./uploads
 else
   echo "  … pas d'archive de photos dans cette sauvegarde — uploads/ est laissé tel quel"
 fi
 
 count_sql() {
   if [ "$MODE" = "url" ]; then psql -tAc "$1" "$DATABASE_URL" 2>/dev/null || echo "?"
-  else compose exec -T "$DB_SERVICE" psql -tAc "$1" \
-         -U "${POSTGRES_USER:-racontine}" "${POSTGRES_DB:-racontine}" 2>/dev/null || echo "?"; fi
+  else compose exec -T "$DB_SERVICE" sh -c \
+         'exec psql -tAc "$1" -U "$POSTGRES_USER" "${POSTGRES_DB:-$POSTGRES_USER}"' sh "$1" 2>/dev/null || echo "?"; fi
 }
 ENTRIES=$(count_sql "select count(*) from entries" | tr -d '[:space:]')
 CHILDREN=$(count_sql "select count(*) from children" | tr -d '[:space:]')
 USERS=$(count_sql "select count(*) from \"user\"" | tr -d '[:space:]')
 
 echo "✓ Restauré : $USERS compte(s), $CHILDREN carnet(s), $ENTRIES journée(s)"
-echo "  Redémarrez le serveur pour qu'il applique les migrations :"
-echo "    docker compose ${COMPOSE_FILE:+-f $COMPOSE_FILE }up -d server"
+if [ -z "$STOPPED" ]; then
+  echo "  Démarrez le serveur pour qu'il applique les migrations."
+fi

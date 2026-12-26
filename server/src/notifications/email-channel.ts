@@ -9,6 +9,8 @@ import type {
   Recipient,
 } from "./types.js";
 
+const RETRY_DELAYS_MS = [5_000, 30_000];
+
 export class EmailChannel implements NotificationChannel {
   readonly name = "email";
 
@@ -51,12 +53,10 @@ export class EmailChannel implements NotificationChannel {
             highlight: e.highlight,
           })),
         });
-    const ok = await sendMail({
-      to: recipient.email,
-      subject: message.title,
-      text,
-      html,
-    });
+    const ok = await sendMail(
+      { to: recipient.email, subject: message.title, text, html },
+      RETRY_DELAYS_MS,
+    );
     return ok ? new Date() : null;
   }
 }

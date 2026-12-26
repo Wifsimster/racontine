@@ -1,4 +1,5 @@
 import type { Readable } from "node:stream";
+import { errorText } from "../log.js";
 import {
   confirms,
   planAccountErasure,
@@ -195,7 +196,7 @@ export class PrivacyService {
       } catch (err) {
         this.deps.logger.error("Fichier non effacé", {
           path: file.originalPath,
-          err: err instanceof Error ? err.message : err,
+          err: errorText(err),
         });
       }
     }

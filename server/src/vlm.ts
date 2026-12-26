@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { errorText } from "./log.js";
 import { getSettings } from "./settings.js";
 import { tidyUncertainty } from "./uncertainties.js";
 import type { CarnetDay, CarnetUncertainty } from "./domain/carnet.js";
@@ -368,7 +369,7 @@ export async function extractFromImages(
   } catch (err) {
     console.error(
       "Extraction VLM — échec de l'appel Anthropic :",
-      err instanceof Error ? err.message : err,
+      errorText(err),
     );
     throw new CarnetReadError(vlmUserMessage(err));
   }

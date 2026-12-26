@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { errorText } from "../log.js";
 import {
   contentFromCarnetDay,
   mergeCarnetDays,
@@ -72,8 +73,8 @@ export class CarnetReadingService {
     this.newBatchId = deps.newBatchId ?? randomUUID;
   }
 
-  reclaimStuck(): Promise<number> {
-    return this.deps.entries.reclaimProcessing(INTERRUPTED_REASON);
+  reclaimStuck(idleSince?: Date): Promise<number> {
+    return this.deps.entries.reclaimProcessing(INTERRUPTED_REASON, idleSince);
   }
 
   async retry(entryId: string, userId: string): Promise<RetryResult> {
@@ -317,7 +318,7 @@ export class CarnetReadingService {
   private async recordFailure(entryId: string, err: unknown): Promise<void> {
     if (!(err instanceof CarnetReadError))
       this.deps.logger.error("Lecture de carnet — échec inattendu", {
-        err: err instanceof Error ? err.message : err,
+        err: errorText(err),
       });
     const reason =
       err instanceof CarnetReadError ? err.message : GENERIC_FAILURE;
@@ -325,7 +326,7 @@ export class CarnetReadingService {
       await this.deps.entries.failIfProcessing(entryId, reason);
     } catch (writeErr) {
       this.deps.logger.error("Échec de l'enregistrement de l'état « failed »", {
-        err: writeErr instanceof Error ? writeErr.message : writeErr,
+        err: errorText(writeErr),
       });
     }
   }

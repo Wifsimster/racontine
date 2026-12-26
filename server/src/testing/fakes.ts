@@ -10,6 +10,7 @@ import type { ItemRow, ItemType } from "../domain/entry-items.js";
 import type { Source } from "../domain/entry-metadata.js";
 import {
   EntryNotReviewableError,
+  ImageDecodeError,
   UncertaintyGoneError,
 } from "../domain/errors.js";
 import type {
@@ -198,10 +199,13 @@ export class FakeEntryRepository
     return true;
   }
 
-  async reclaimProcessing(reason: string): Promise<number> {
+  async reclaimProcessing(reason: string, idleSince?: Date): Promise<number> {
     let count = 0;
     for (const [id, row] of this.rows)
-      if (row.status === "processing") {
+      if (
+        row.status === "processing" &&
+        (!idleSince || row.updatedAt < idleSince)
+      ) {
         this.rows.set(id, { ...row, status: "failed", failureReason: reason });
         count++;
       }
@@ -356,9 +360,11 @@ export class FakeImageStore implements ImageStore {
   readonly deleted: string[] = [];
   readonly contents = new Map<string, Buffer>();
   rejectNext = false;
+  failNextWrite: Error | null = null;
 
   async store(input: Buffer): Promise<StoredImage> {
-    if (this.rejectNext) throw new Error("format non supporté");
+    if (this.failNextWrite) throw this.failNextWrite;
+    if (this.rejectNext) throw new ImageDecodeError();
     const id = nextId("img");
     const img: StoredImage = {
       originalPath: `${id}.jpg`,

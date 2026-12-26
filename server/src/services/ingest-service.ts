@@ -8,9 +8,12 @@ import type {
   AttachmentRepository,
   EntryRepository,
   ImageStore,
+  Logger,
   Paywall,
   StoredImage,
 } from "../ports.js";
+import { ImageDecodeError, STORAGE_FAILURE } from "../domain/errors.js";
+import { errorText } from "../log.js";
 import type { CarnetReadingService } from "./carnet-reading-service.js";
 import { resolveContributionTarget } from "./contribution-target.js";
 
@@ -39,6 +42,7 @@ export type IngestDeps = {
   access: AccessPolicy;
   paywall: Paywall;
   reading: Pick<CarnetReadingService, "readInBackground">;
+  logger: Logger;
 };
 
 export class IngestService {
@@ -85,13 +89,14 @@ export class IngestService {
     const stored: StoredImage[] = [];
     try {
       for (const buf of input.images) stored.push(await this.deps.images.store(buf));
-    } catch {
+    } catch (err) {
       await this.discard(stored);
-      return {
-        ok: false,
-        httpCode: 400,
-        error: "Image indécodable (format non supporté ou fichier corrompu).",
-      };
+      if (err instanceof ImageDecodeError)
+        return { ok: false, httpCode: 400, error: err.message };
+      this.deps.logger.error("Enregistrement des photos impossible", {
+        err: errorText(err),
+      });
+      return { ok: false, httpCode: 507, error: STORAGE_FAILURE };
     }
 
     let attachmentsCommitted = false;
