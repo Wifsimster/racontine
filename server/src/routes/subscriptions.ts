@@ -9,6 +9,7 @@ import {
 } from "../db/schema.js";
 import { requireUser } from "../plugins/auth.js";
 import { hasChildRole } from "../access.js";
+import { parseLimit } from "../domain/feed-window.js";
 
 const CADENCES: readonly SubscriptionCadence[] = ["chaque", "hebdo"];
 
@@ -114,7 +115,7 @@ export async function subscriptionsRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { limit?: string } }>(
     "/api/notifications",
     async (req) => {
-      const limit = Math.min(Number(req.query.limit ?? 30) || 30, 100);
+      const limit = parseLimit(req.query.limit, { fallback: 30, max: 100 });
       const rows = await db
         .select()
         .from(notifications)

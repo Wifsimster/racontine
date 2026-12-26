@@ -192,3 +192,9 @@ test("le livre range les journées par mois, dans l'ordre", () => {
     ],
   );
 });
+
+test("une négation ne compte pas comme un bon appétit", () => {
+  assert.equal(normalizeAppetite("pas bien mangé"), "peu");
+  assert.equal(normalizeAppetite("pas tout mangé"), "partie");
+  assert.equal(normalizeAppetite("n'a pas fini"), "partie");
+});

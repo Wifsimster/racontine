@@ -3,6 +3,10 @@ export function initialOf(name: string): string {
   return first ? first[0].toLocaleUpperCase("fr-FR") : "·";
 }
 
+function midnight(d: Date): number {
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
 export function ageLabel(
   birthdate: string | null | undefined,
   on?: string | Date,
@@ -19,7 +23,7 @@ export function ageLabel(
         : new Date(`${on}T00:00:00`);
   if (Number.isNaN(at.getTime()) || at < born) return null;
 
-  const days = Math.floor((at.getTime() - born.getTime()) / 86_400_000);
+  const days = Math.round((midnight(at) - midnight(born)) / 86_400_000);
   if (days < 31) {
     if (days < 7) return "nouveau-né";
     const weeks = Math.floor(days / 7);

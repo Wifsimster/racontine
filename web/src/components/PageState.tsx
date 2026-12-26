@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { CarnetOuvert, type VIGNETTE_TONE } from "@/components/CarnetOuvert";
 import { TitreCarnet, type TitreTone } from "@/components/TitreCarnet";
 
 export function PageShell({
@@ -51,22 +52,18 @@ export function SectionLabel({
   );
 }
 
-const TONE = {
-  neutral: "text-muted-foreground",
-  locked: "text-primary",
-  error: "text-destructive",
-} as const;
-
 export function PageState({
-  icon: Icon,
+  icon,
   tone = "neutral",
   title,
+  level: Heading = "h2",
   children,
   actions,
 }: {
   icon: LucideIcon;
-  tone?: keyof typeof TONE;
+  tone?: keyof typeof VIGNETTE_TONE;
   title: string;
+  level?: "h1" | "h2";
   children?: React.ReactNode;
   actions?: React.ReactNode;
 }) {
@@ -75,16 +72,11 @@ export function PageState({
       role={tone === "error" ? "alert" : undefined}
       className="rise-enter flex min-h-[calc(100svh-16rem)] flex-col items-center justify-center gap-5 text-center"
     >
-      <span
-        aria-hidden="true"
-        className="sticker tilt-ll grid size-16 place-items-center rounded-2xl bg-card p-0"
-      >
-        <Icon className={cn("size-7", TONE[tone])} />
-      </span>
+      <CarnetOuvert icon={icon} tone={tone} />
       <div className="flex flex-col items-center gap-2">
-        <h2 className="font-serif text-title font-semibold text-balance">
+        <Heading className="font-serif text-title font-semibold text-balance">
           {title}
-        </h2>
+        </Heading>
         {children && (
           <p className="max-w-[34ch] text-ui text-pretty text-muted-foreground">
             {children}

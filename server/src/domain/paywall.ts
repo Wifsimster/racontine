@@ -97,7 +97,7 @@ export function carnetAccess(input: PaywallInput): CarnetAccess {
       endingAt: null,
     };
 
-  if (status !== null && paidPeriodLeft)
+  if (status === "canceled" && paidPeriodLeft)
     return {
       open: true,
       reason: "subscribed",

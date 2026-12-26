@@ -6,6 +6,7 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
+import { CarnetOuvert } from "@/components/CarnetOuvert";
 import { type EntrySource, SOURCE_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -149,7 +150,7 @@ export function SendError({
   const bytes = shots.reduce((n, s) => n + s.file.size, 0);
   return (
     <section className="rise-enter flex flex-col gap-4 rounded-xl border bg-card p-5">
-      <CloudOff aria-hidden="true" className="size-8 text-destructive" />
+      <CarnetOuvert icon={CloudOff} tone="error" className="self-start" />
 
       <div className="flex flex-col gap-2">
         <h2 className="font-serif text-title font-semibold">

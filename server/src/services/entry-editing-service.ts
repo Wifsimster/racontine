@@ -5,6 +5,8 @@ import {
   DuplicateEntryError,
   EntryNotReviewableError,
   InvalidEntryDateError,
+  UncertaintyGoneError,
+  UncertaintySettledError,
 } from "../domain/errors.js";
 import {
   applyResolvedReading,
@@ -86,6 +88,8 @@ export class EntryEditingService {
       patch.date = input.date;
     }
 
+    if (input.items && !areItems(input.items))
+      return { ok: false, httpCode: 400, error: "moments invalides" };
     const items = input.items ? toItemRows(input.items) : null;
 
     let firstPublish = false;
@@ -134,28 +138,34 @@ export class EntryEditingService {
     )
       return notFound();
 
-    const uncertainties = tidyUncertainties(entry.uncertainties);
-    const item = uncertainties[input.index];
-    if (!item)
-      return { ok: false, httpCode: 404, error: "incertitude introuvable" };
-    if (item.resolved)
-      return { ok: false, httpCode: 409, error: "incertitude déjà validée" };
-
-    await this.deps.revisions.saveResolvedReading(
-      input.entryId,
-      {
-        uncertainties: resolveUncertaintyAt(uncertainties, input.index, value),
-        ...applyResolvedReading(entry, item.original, value),
-      },
-      {
-        childId: entry.childId,
-        original: item.original,
-        corrected: value,
-        field: item.champ,
-        entryId: input.entryId,
-        createdBy: input.userId,
-      },
-    );
+    try {
+      await this.deps.revisions.saveResolvedReading(input.entryId, (current) => {
+        const uncertainties = tidyUncertainties(current.uncertainties);
+        const item = uncertainties[input.index];
+        if (!item) throw new UncertaintyGoneError();
+        if (item.resolved) throw new UncertaintySettledError();
+        return {
+          patch: {
+            uncertainties: resolveUncertaintyAt(uncertainties, input.index, value),
+            ...applyResolvedReading(current, item.original, value),
+          },
+          correction: {
+            childId: current.childId,
+            original: item.original,
+            corrected: value,
+            field: item.champ,
+            entryId: input.entryId,
+            createdBy: input.userId,
+          },
+        };
+      });
+    } catch (err) {
+      if (err instanceof UncertaintyGoneError)
+        return { ok: false, httpCode: 404, error: err.message };
+      if (err instanceof UncertaintySettledError)
+        return { ok: false, httpCode: 409, error: err.message };
+      throw err;
+    }
 
     return { ok: true, entryId: input.entryId };
   }
@@ -204,6 +214,18 @@ export class EntryEditingService {
 
 function notFound(): EditRejection {
   return { ok: false, httpCode: 404, error: "entrée introuvable" };
+}
+
+function areItems(items: unknown): boolean {
+  return (
+    Array.isArray(items) &&
+    items.every(
+      (it) =>
+        typeof it?.type === "string" &&
+        typeof it.data === "object" &&
+        it.data !== null,
+    )
+  );
 }
 
 function toItemRows(

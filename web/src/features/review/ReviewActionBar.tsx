@@ -11,6 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { InlineError } from "@/components/PageState";
 import { PublishProgress } from "./PublishProgress";
 import { Kbd } from "./source";
 
@@ -104,12 +105,14 @@ export function ReviewActionBar({
 export function LeaveGuardDialog({
   open,
   saving,
+  error,
   onDismiss,
   onLeaveAnyway,
   onSaveThenLeave,
 }: {
   open: boolean;
   saving: boolean;
+  error: string | null;
   onDismiss: () => void;
   onLeaveAnyway: () => void;
   onSaveThenLeave: () => void;
@@ -129,6 +132,7 @@ export function LeaveGuardDialog({
           un brouillon, mais ce que vous venez d’écrire sera perdu.
         </AlertDialogDescription>
       </AlertDialogHeader>
+      {error && <InlineError>{error}</InlineError>}
       <AlertDialogFooter>
         <AlertDialogCancel>Rester sur la journée</AlertDialogCancel>
         <AlertDialogAction

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, BookOpenText, Check, Smile } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpenText, Check } from "lucide-react";
+import { Humeur } from "@/components/moment-icons";
 import { type Entry, SOURCE_LABELS } from "@/lib/types";
 import { capitalize, longDate } from "@/lib/format";
 import { itemKind } from "@/lib/items";
@@ -102,7 +103,7 @@ export function ReadOnlyDay({
                 aria-hidden="true"
                 className="grid size-10 shrink-0 -rotate-6 place-items-center rounded-xl bg-postit text-postit-ink"
               >
-                <Smile className="size-5" />
+                <Humeur className="size-5" />
               </span>
               <span className="min-w-0">
                 <span className="block text-meta font-bold text-muted-foreground">

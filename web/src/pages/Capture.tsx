@@ -58,6 +58,7 @@ export default function Capture() {
   const [children, setChildren] = useState<Child[]>([]);
   const [access, setAccess] = useState<"open" | "reader" | null>(null);
   const [childId, setChildId] = useState<string>("");
+  const [childName, setChildName] = useState("");
   const [source, setSource] = useState<EntrySource>("nounou");
   const [shots, setShots] = useState<Shot[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -206,11 +207,22 @@ export default function Capture() {
     setPrepDone(0);
     try {
       let cid = childId;
-      if (!cid && children.length === 0) {
-        const child = await api.createChild("Mon enfant");
-        cid = child.id;
-        setChildren([child]);
-        setChildId(child.id);
+      if (!cid) {
+        const kids = await api.listChildren();
+        let mine = writableChildren(kids);
+        if (!mine.length && kids.length) {
+          setAccess("reader");
+          return;
+        }
+        if (!mine.length)
+          mine = [await api.createChild(childName.trim() || "Mon enfant")];
+        cid = mine[0].id;
+        setChildren(mine);
+        setChildId(cid);
+        if (mine.length > 1)
+          throw new Error(
+            "Vérifiez pour quel enfant est cette journée, puis renvoyez.",
+          );
       }
       const files: File[] = [];
       for (const s of shots) {
@@ -240,8 +252,10 @@ export default function Capture() {
     }
   }
 
-  const childName =
-    children.find((c) => c.id === childId)?.name ?? "Votre enfant";
+  const shownName =
+    children.find((c) => c.id === childId)?.name ||
+    childName.trim() ||
+    "Votre enfant";
   const hasPages = shots.length > 0;
 
   const steps: Step[] = [
@@ -337,8 +351,8 @@ export default function Capture() {
               <CloudOff className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
                 <span className="font-bold">Hors ligne.</span> Les pages restent
-                enregistrées sur l’appareil ; l’envoi partira dès le retour du
-                réseau.
+                enregistrées sur l’appareil ; vous pourrez les envoyer dès le
+                retour du réseau.
               </span>
             </p>
           )}
@@ -378,13 +392,17 @@ export default function Capture() {
                 onChildId={setChildId}
                 source={source}
                 onSource={setSource}
+                newName={
+                  access === "open" && !children.length ? childName : null
+                }
+                onNewName={setChildName}
               />
 
               {phase === "error" && (
                 <SendError
                   message={error}
                   shots={shots}
-                  childName={childName}
+                  childName={shownName}
                   source={source}
                 />
               )}

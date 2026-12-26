@@ -51,7 +51,7 @@ import {
 } from "@/lib/journal-view";
 import { useDefilementDescendant } from "@/lib/scroll";
 
-const PAGE = 20;
+const PAGE: Record<JournalMode, number> = { lire: 20, parcourir: 50 };
 
 const MODES = [
   { value: "lire", label: "Lire" },
@@ -65,6 +65,10 @@ type Viewer = {
   kind: ViewerKind;
   childName?: string;
 };
+
+function journees(n: number): string {
+  return `${n} journée${n > 1 ? "s" : ""}`;
+}
 
 export default function Timeline() {
   const location = useLocation();
@@ -118,6 +122,12 @@ export default function Timeline() {
       (list) => {
         setChildren(list);
         setRoleByChild(roleMap(list));
+        const memorise = enfantMemorise();
+        if (memorise && !list.some((c) => c.id === memorise)) {
+          memoriserEnfant(null);
+          setChildId(null);
+          setFrom(null);
+        }
       },
       () => setRoleByChild(null),
     );
@@ -147,7 +157,7 @@ export default function Timeline() {
       const res = await api.timeline({
         childId: child,
         from: depuis,
-        limit: PAGE,
+        limit: PAGE[asReader ? "lire" : "parcourir"],
         asReader,
         pending,
       });
@@ -166,7 +176,7 @@ export default function Timeline() {
     const res = await api.timeline({
       childId,
       from,
-      limit: PAGE,
+      limit: PAGE[mode],
       asReader: lecteur,
       pending: filtre,
     });
@@ -174,17 +184,16 @@ export default function Timeline() {
     setUnreadCount(res.unreadCount);
     setPendingCount(res.pendingCount ?? 0);
     setEntries((prev) => {
-      if (!prev.length) {
-        setCursor(res.nextCursor);
-        return res.entries;
-      }
-      const fresh = new Map(res.entries.map((e) => [e.id, e]));
-      const merged = prev.map((e) => fresh.get(e.id) ?? e);
-      const known = new Set(prev.map((e) => e.id));
-      const added = res.entries.filter((e) => !known.has(e.id));
-      return added.length ? [...added, ...merged] : merged;
+      const fresh = new Set(res.entries.map((e) => e.id));
+      const edge = res.entries.at(-1)?.date;
+      const older =
+        res.nextCursor && edge
+          ? prev.filter((e) => !fresh.has(e.id) && e.date <= edge)
+          : [];
+      if (!older.length) setCursor(res.nextCursor);
+      return [...res.entries, ...older];
     });
-  }, [childId, from, lecteur, filtre]);
+  }, [childId, from, mode, lecteur, filtre]);
 
   useEffect(() => {
     cadrage.current += 1;
@@ -245,14 +254,18 @@ export default function Timeline() {
     if (phase !== "ready" || !reading) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
+    let enCours = false;
     const tick = async () => {
-      if (!alive) return;
+      if (!alive || enCours) return;
+      clearTimeout(timer);
+      enCours = true;
       if (!document.hidden) {
         try {
           await rafraichir();
         } catch {
         }
       }
+      enCours = false;
       if (alive) timer = setTimeout(tick, 4000);
     };
     timer = setTimeout(tick, 4000);
@@ -277,19 +290,17 @@ export default function Timeline() {
         childId,
         from,
         cursor,
-        limit: PAGE,
+        limit: PAGE[mode],
         asReader: lecteur,
         pending: filtre,
       });
       if (mine !== cadrage.current) return;
-      let ajoutees = 0;
       setEntries((prev) => {
         const seen = new Set(prev.map((e) => e.id));
         const nouvelles = res.entries.filter((e) => !seen.has(e.id));
-        ajoutees = nouvelles.length;
         return nouvelles.length ? [...prev, ...nouvelles] : prev;
       });
-      setCursor(ajoutees === 0 ? null : res.nextCursor);
+      setCursor(res.nextCursor === cursor ? null : res.nextCursor);
     } catch (e) {
       if (mine !== cadrage.current) return;
       setMoreError(
@@ -300,12 +311,12 @@ export default function Timeline() {
     } finally {
       setMore(false);
     }
-  }, [childId, from, cursor, lecteur, filtre]);
+  }, [childId, from, cursor, mode, lecteur, filtre]);
 
   const sentinelle = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = sentinelle.current;
-    if (!el || !cursor || more || phase !== "ready") return;
+    if (!el || !cursor || more || moreError || phase !== "ready") return;
     const io = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) void loadMore();
@@ -314,7 +325,7 @@ export default function Timeline() {
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [cursor, more, phase, loadMore]);
+  }, [cursor, more, moreError, phase, loadMore]);
 
   function choisirEnfant(id: string | null) {
     if (id === childId) return;
@@ -428,6 +439,12 @@ export default function Timeline() {
     return groups;
   }, [entries]);
 
+  const compte = (m: { key: string; entries: Entry[] }) =>
+    Math.max(
+      m.entries.length,
+      months.find((x) => x.month === m.key)?.count ?? 0,
+    );
+
   const hasJournal = phase === "ready" && entries.length > 0;
 
   const moisActif = from ? from.slice(0, 7) : null;
@@ -515,7 +532,7 @@ export default function Timeline() {
       {fileVisible && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <Button
-            variant={filtre ? "default" : "outline"}
+            variant={filtre ? "selected" : "outline"}
             size="sm"
             aria-pressed={filtre}
             onClick={() => basculerAVerifier(!filtre)}
@@ -549,7 +566,7 @@ export default function Timeline() {
       )}
 
       {phase === "ready" && entries.length === 0 && !filtre && !cadre && (
-        <JournalEmpty canCapture={canCapture && !lecteur} carnetOuvert={carnetOuvert} />
+        <JournalEmpty canCapture={gere || roleByChild?.size === 0} carnetOuvert={carnetOuvert} />
       )}
 
       {phase === "ready" && entries.length === 0 && !filtre && cadre && (
@@ -578,7 +595,7 @@ export default function Timeline() {
                 />
                 <p className="text-meta text-muted-foreground" data-tabular>
                   <span aria-hidden="true">· </span>
-                  {m.entries.length} journée{m.entries.length > 1 ? "s" : ""}
+                  {journees(compte(m))}
                 </p>
               </div>
             </div>

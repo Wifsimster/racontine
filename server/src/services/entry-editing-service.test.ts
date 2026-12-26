@@ -252,3 +252,15 @@ test("supprimer une journée efface aussi les photos de ses pages", async () => 
   assert.equal(result.ok, true);
   assert.deepEqual(images.deleted, ["a.jpg", "b.jpg"]);
 });
+
+test("des moments mal formés sont refusés sans rien enregistrer", async () => {
+  const { service, entries } = build();
+  const result = await service.revise({
+    entryId: "e1",
+    userId: "user-1",
+    title: "Nouveau titre",
+    items: [{ type: "repas-inconnu" }] as never,
+  });
+  assert.equal(result.ok, false);
+  assert.notEqual((await entries.findById("e1"))?.title, "Nouveau titre");
+});

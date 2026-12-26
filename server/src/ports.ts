@@ -117,15 +117,14 @@ export interface EntryRepository {
     patch: EntryContent & { date?: string; batchId?: string | null },
     items: ItemRow[],
   ): Promise<boolean>;
-  replaceReading(
+  replaceFailedReading(
     entryId: string,
     patch: EntryContent & { batchId?: string | null },
     items: ItemRow[],
-  ): Promise<void>;
+  ): Promise<boolean>;
   failIfProcessing(entryId: string, reason: string): Promise<boolean>;
   claimFailedForRetry(entryId: string): Promise<boolean>;
   reclaimProcessing(reason: string): Promise<number>;
-  appendUncertainty(entryId: string, uncertainty: Uncertainty): Promise<void>;
 }
 
 export interface AttachmentRepository {
@@ -162,6 +161,11 @@ export type RecordedCorrection = {
   createdBy: string;
 };
 
+export type ResolvedReading = {
+  patch: EntryRevision;
+  correction: RecordedCorrection;
+};
+
 export interface EntryRevisionRepository {
   revise(
     entryId: string,
@@ -171,8 +175,7 @@ export interface EntryRevisionRepository {
   ): Promise<{ firstPublish: boolean }>;
   saveResolvedReading(
     entryId: string,
-    patch: EntryRevision,
-    correction: RecordedCorrection,
+    resolve: (current: EntryRecord) => ResolvedReading,
   ): Promise<void>;
   remove(
     entryId: string,

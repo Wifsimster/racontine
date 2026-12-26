@@ -21,6 +21,16 @@ export type AddedSouvenir = {
 
 export type PageRejection = { ok: false; httpCode: number; error: string };
 
+type RotateParams = { userId: string; attachmentId: string; quarter: number };
+
+type RotatedPage = {
+  ok: true;
+  id: string;
+  rotation: number;
+  width: number | null;
+  height: number | null;
+};
+
 const NOT_FOUND: PageRejection = {
   ok: false,
   httpCode: 404,
@@ -41,6 +51,8 @@ export type PageDeps = {
 };
 
 export class PageService {
+  private readonly rotations = new Map<string, Promise<unknown>>();
+
   constructor(private readonly deps: PageDeps) {}
 
   async openForRead(
@@ -198,20 +210,21 @@ export class PageService {
     };
   }
 
-  async rotate(params: {
-    userId: string;
-    attachmentId: string;
-    quarter: number;
-  }): Promise<
-    | {
-        ok: true;
-        id: string;
-        rotation: number;
-        width: number | null;
-        height: number | null;
-      }
-    | PageRejection
-  > {
+  rotate(params: RotateParams): Promise<RotatedPage | PageRejection> {
+    const id = params.attachmentId;
+    const turn = (this.rotations.get(id) ?? Promise.resolve())
+      .catch(() => {})
+      .then(() => this.rotateNow(params))
+      .finally(() => {
+        if (this.rotations.get(id) === turn) this.rotations.delete(id);
+      });
+    this.rotations.set(id, turn);
+    return turn;
+  }
+
+  private async rotateNow(
+    params: RotateParams,
+  ): Promise<RotatedPage | PageRejection> {
     if (!Number.isInteger(params.quarter))
       return { ok: false, httpCode: 400, error: "quarter doit être un entier" };
     const quarter = ((params.quarter % 4) + 4) % 4;

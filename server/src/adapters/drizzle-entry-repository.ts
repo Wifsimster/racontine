@@ -14,6 +14,7 @@ import {
   DuplicateEntryError,
   EntryNotReviewableError,
   InvalidEntryDateError,
+  UncertaintyGoneError,
 } from "../domain/errors.js";
 import type { ItemRow } from "../domain/entry-items.js";
 import type { Source } from "../domain/entry-metadata.js";
@@ -26,7 +27,7 @@ import type {
   EntryRevision,
   EntryRevisionRepository,
   NewEntry,
-  RecordedCorrection,
+  ResolvedReading,
   StoredImage,
 } from "../ports.js";
 
@@ -109,6 +110,23 @@ export class DrizzleEntryRepository implements EntryRepository {
     patch: EntryContent & { date?: string; batchId?: string | null },
     items: ItemRow[],
   ): Promise<boolean> {
+    return this.writeReading(entryId, "processing", patch, items);
+  }
+
+  async replaceFailedReading(
+    entryId: string,
+    patch: EntryContent & { batchId?: string | null },
+    items: ItemRow[],
+  ): Promise<boolean> {
+    return this.writeReading(entryId, "failed", patch, items);
+  }
+
+  private async writeReading(
+    entryId: string,
+    from: "processing" | "failed",
+    patch: EntryContent & { date?: string; batchId?: string | null },
+    items: ItemRow[],
+  ): Promise<boolean> {
     return this.db.transaction(async (tx) => {
       const moved = await tx
         .update(entries)
@@ -118,7 +136,7 @@ export class DrizzleEntryRepository implements EntryRepository {
           failureReason: null,
           updatedAt: new Date(),
         })
-        .where(and(eq(entries.id, entryId), eq(entries.status, "processing")))
+        .where(and(eq(entries.id, entryId), eq(entries.status, from)))
         .returning({ id: entries.id });
       if (!moved.length) return false;
       await tx.delete(entryItems).where(eq(entryItems.entryId, entryId));
@@ -127,29 +145,6 @@ export class DrizzleEntryRepository implements EntryRepository {
           .insert(entryItems)
           .values(items.map((it) => ({ ...it, entryId })));
       return true;
-    });
-  }
-
-  async replaceReading(
-    entryId: string,
-    patch: EntryContent & { batchId?: string | null },
-    items: ItemRow[],
-  ): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      await tx
-        .update(entries)
-        .set({
-          ...patch,
-          status: "draft",
-          failureReason: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(entries.id, entryId));
-      await tx.delete(entryItems).where(eq(entryItems.entryId, entryId));
-      if (items.length)
-        await tx
-          .insert(entryItems)
-          .values(items.map((it) => ({ ...it, entryId })));
     });
   }
 
@@ -178,21 +173,6 @@ export class DrizzleEntryRepository implements EntryRepository {
       .where(eq(entries.status, "processing"))
       .returning({ id: entries.id });
     return rows.length;
-  }
-
-  async appendUncertainty(
-    entryId: string,
-    uncertainty: Uncertainty,
-  ): Promise<void> {
-    const [row] = await this.db
-      .select({ uncertainties: entries.uncertainties })
-      .from(entries)
-      .where(eq(entries.id, entryId))
-      .limit(1);
-    await this.db
-      .update(entries)
-      .set({ uncertainties: [...(row?.uncertainties ?? []), uncertainty] })
-      .where(eq(entries.id, entryId));
   }
 }
 
@@ -348,10 +328,16 @@ export class DrizzleEntryRevisionRepository
 
   async saveResolvedReading(
     entryId: string,
-    patch: EntryRevision,
-    correction: RecordedCorrection,
+    resolve: (current: EntryRecord) => ResolvedReading,
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(entries)
+        .where(eq(entries.id, entryId))
+        .for("update");
+      if (!current) throw new UncertaintyGoneError();
+      const { patch, correction } = resolve(current);
       await tx
         .update(entries)
         .set({ ...patch, updatedAt: new Date() })

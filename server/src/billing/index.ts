@@ -10,6 +10,7 @@ import {
   type CarnetAccess,
 } from "../domain/paywall.js";
 import {
+  periodEndOf,
   StripeClient,
   type PlanPrice,
   type SubscriptionSnapshot,
@@ -144,6 +145,13 @@ const NOT_ARMED: BillingLink = {
   error: "Cette instance n'a pas d'abonnement : Racontine y est gratuit.",
 };
 
+const BILLED_STATUSES: ReadonlySet<string> = new Set([
+  "active",
+  "trialing",
+  "past_due",
+  "unpaid",
+]);
+
 export async function startCheckout(userId: string): Promise<BillingLink> {
   const api = stripe();
   if (!api) return NOT_ARMED;
@@ -157,6 +165,13 @@ export async function startCheckout(userId: string): Promise<BillingLink> {
     };
 
   const row = await ensureRow(new Date());
+  if (row.stripeSubscriptionId && row.status && BILLED_STATUSES.has(row.status))
+    return {
+      ok: false,
+      httpCode: 409,
+      error:
+        "Un abonnement est déjà en cours pour ce carnet : rechargez la page pour le gérer.",
+    };
   const [me] = await db
     .select({ email: userTable.email })
     .from(userTable)
@@ -336,7 +351,9 @@ function subscriptionIdOf(data: Record<string, unknown>): string | null {
 }
 
 function periodEndFromEvent(data: Record<string, unknown>): Date | null {
-  const raw = data.current_period_end ?? data.ended_at ?? data.canceled_at;
+  const paid = periodEndOf(data);
+  if (paid) return paid;
+  const raw = data.ended_at ?? data.canceled_at;
   return typeof raw === "number" ? new Date(raw * 1000) : null;
 }
 

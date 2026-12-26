@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
 import { LogOut } from "lucide-react";
 import { api } from "@/lib/api";
-import { signOut } from "@/lib/auth-client";
+import { LOGOUT_FAILED, logout } from "@/lib/session";
 import type { Me } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import CaptureReminders from "@/components/CaptureReminders";
 import LlmKey from "@/components/LlmKey";
 import McpTokens from "@/components/McpTokens";
 import MesDonnees from "@/components/MesDonnees";
-import { PageShell, PageHeader } from "@/components/PageState";
+import { InlineError, PageShell, PageHeader } from "@/components/PageState";
 
 export default function Account() {
   const [me, setMe] = useState<Me | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState(false);
 
   useEffect(() => {
     api
@@ -61,12 +62,17 @@ export default function Account() {
             loading={leaving}
             onClick={() => {
               setLeaving(true);
-              signOut().then(() => (window.location.href = "/login"));
+              setLeaveError(false);
+              logout().catch(() => {
+                setLeaving(false);
+                setLeaveError(true);
+              });
             }}
           >
             {!leaving && <LogOut aria-hidden="true" />}
             Se déconnecter
           </Button>
+          {leaveError && <InlineError>{LOGOUT_FAILED}</InlineError>}
         </section>
       </div>
     </PageShell>

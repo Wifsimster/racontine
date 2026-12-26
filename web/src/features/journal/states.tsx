@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight,
   BookOpenText,
@@ -9,15 +9,14 @@ import {
   ChevronDown,
   CreditCard,
   CloudOff,
-  Moon,
   RotateCcw,
   Send,
-  Smile,
-  Soup,
   Sparkles,
   Users,
   X,
 } from "lucide-react";
+import { CarnetOuvert } from "@/components/CarnetOuvert";
+import { Humeur, Repas, Sieste } from "@/components/moment-icons";
 import {
   NBSP,
 } from "@/lib/format";
@@ -132,16 +131,16 @@ export function JournalEmpty({
         </p>
         <p className="mt-3 flex flex-wrap items-center gap-x-1.5 text-meta font-bold">
           <span className="flex items-center gap-1 text-meal">
-            <Soup className="size-4" />3 repas
+            <Repas className="size-4" />3 repas
           </span>
           <span className="font-normal text-muted-foreground">·</span>
           <span className="flex items-center gap-1 text-nap">
-            <Moon className="size-4" />
+            <Sieste className="size-4" />
             sieste 2{NBSP}h{NBSP}05
           </span>
           <span className="font-normal text-muted-foreground">·</span>
           <span className="flex items-center gap-1 text-foreground">
-            <Smile className="size-4" />
+            <Humeur className="size-4" />
             joyeuse
           </span>
         </p>
@@ -207,10 +206,7 @@ export function JournalFiltered({
 }) {
   return (
     <section className="rise-enter flex flex-col items-center gap-5 py-10 text-center">
-      <CalendarSearch
-        aria-hidden="true"
-        className="size-8 text-muted-foreground"
-      />
+      <CarnetOuvert icon={CalendarSearch} />
       <div className="flex flex-col items-center gap-2">
         <h2 className="font-serif text-title font-semibold text-balance">
           Rien à lire pour {label}
@@ -237,7 +233,7 @@ export function QueueCleared({
 }) {
   return (
     <section className="rise-enter flex flex-col items-center gap-5 py-10 text-center">
-      <CheckCheck aria-hidden="true" className="size-8 text-success" />
+      <CarnetOuvert icon={CheckCheck} />
       <div className="flex flex-col items-center gap-2">
         <h2 className="font-serif text-title font-semibold text-balance">
           Plus rien à vérifier{label ? ` pour ${label}` : ""}
@@ -293,7 +289,7 @@ export function JournalError({
     <section
       className="rise-enter flex min-h-[calc(100svh-11rem)] flex-col items-center justify-center gap-5 text-center"
     >
-      <CloudOff className="size-8 text-destructive" aria-hidden="true" />
+      <CarnetOuvert icon={CloudOff} tone="error" />
       <div className="flex flex-col items-center gap-2">
         <h2 className="font-serif text-title font-semibold text-balance">
           Le journal ne répond pas
@@ -388,6 +384,7 @@ export function Receipt({
   flash: Flash;
   onClose: () => void;
 }) {
+  const nav = useNavigate();
   const published = flash.kind === "published";
   const title = published
     ? flash.again
@@ -426,7 +423,11 @@ export function Receipt({
             }
             onClick={() => {
               const el = document.getElementById(`carte-${flash.entryId}`);
-              el?.scrollIntoView({
+              if (!el) {
+                nav(`/entries/${flash.entryId}`);
+                return;
+              }
+              el.scrollIntoView({
                 block: "start",
                 behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
                   .matches

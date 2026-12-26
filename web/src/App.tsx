@@ -9,9 +9,11 @@ import {
 import {
   BookOpenText,
   ChartLine,
+  CloudOff,
   CreditCard,
   LogOut,
   Menu,
+  RotateCcw,
   Settings,
   Share2,
   ShieldCheck,
@@ -19,11 +21,13 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { useSession, signOut } from "@/lib/auth-client";
+import { useSession } from "@/lib/auth-client";
+import { LOGOUT_FAILED, logout } from "@/lib/session";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import NotificationsBell from "@/components/NotificationsBell";
 import { Marque } from "@/components/Marque";
+import { InlineError, PageState } from "@/components/PageState";
 import { StudioSignature } from "@/components/Studio";
 import { useBilling } from "@/lib/billing";
 import Bienvenue from "@/pages/Bienvenue";
@@ -36,12 +40,13 @@ type NavItem = {
 };
 
 export default function App() {
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, error, refetch } = useSession();
   const location = useLocation();
   const [isOwner, setIsOwner] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [appName, setAppName] = useState("Racontine");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { billing } = useBilling(Boolean(session));
 
@@ -79,6 +84,9 @@ export default function App() {
   }, [menuOpen]);
 
   if (isPending) return <AppSplash />;
+
+  if (!session && error && error.status !== 401)
+    return <AppUnreachable onRetry={() => void refetch()} />;
 
   if (!session) {
     if (location.pathname === "/") return <Bienvenue />;
@@ -120,8 +128,11 @@ export default function App() {
   const isActive = (to: string) =>
     to === "/" ? location.pathname === "/" : location.pathname.startsWith(to);
 
-  const logout = () =>
-    signOut().then(() => (window.location.href = "/login"));
+  const leave = () => {
+    setMenuOpen(false);
+    setLogoutFailed(false);
+    logout().catch(() => setLogoutFailed(true));
+  };
 
   return (
     <div className="min-h-svh">
@@ -167,7 +178,7 @@ export default function App() {
             ))}
             <button
               type="button"
-              onClick={logout}
+              onClick={leave}
               title="Se déconnecter"
               className="ml-1 grid size-11 place-items-center rounded-full text-muted-foreground transition-colors dur-fast hover:bg-accent hover:text-foreground"
             >
@@ -223,7 +234,7 @@ export default function App() {
                   <li className="mt-1 border-t pt-1">
                     <button
                       type="button"
-                      onClick={logout}
+                      onClick={leave}
                       className="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-body text-foreground transition-colors dur-fast hover:bg-accent"
                     >
                       <LogOut className="size-5 shrink-0" aria-hidden="true" />
@@ -244,6 +255,12 @@ export default function App() {
         </>
       )}
 
+      {logoutFailed && (
+        <div className="shell-width px-4 pt-4">
+          <InlineError>{LOGOUT_FAILED}</InlineError>
+        </div>
+      )}
+
       <main
         id="contenu"
         key={location.pathname}
@@ -254,6 +271,32 @@ export default function App() {
 
       <ScrollRestoration getKey={(location) => location.pathname} />
     </div>
+  );
+}
+
+function AppUnreachable({ onRetry }: { onRetry: () => void }) {
+  useEffect(() => {
+    window.addEventListener("online", onRetry);
+    return () => window.removeEventListener("online", onRetry);
+  }, [onRetry]);
+
+  return (
+    <main className="shell-width min-h-svh px-4 pt-safe pb-safe">
+      <PageState
+        icon={CloudOff}
+        tone="error"
+        level="h1"
+        title="Le carnet est injoignable"
+        actions={
+          <Button className="action-width" onClick={onRetry}>
+            <RotateCcw aria-hidden="true" />
+            Réessayer
+          </Button>
+        }
+      >
+        Vérifiez votre réseau : le carnet s’ouvrira dès son retour.
+      </PageState>
+    </main>
   );
 }
 

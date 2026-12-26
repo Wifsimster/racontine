@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Users,
@@ -142,7 +142,7 @@ export default function Share() {
   const { data: session } = useSession();
   const [children, setChildren] = useState<Child[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [members, setMembers] = useState<Member[]>([]);
+  const [members, setMembers] = useState<Member[] | null>(null);
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
@@ -164,13 +164,19 @@ export default function Share() {
       .finally(() => setLoading(false));
   }, []);
 
+  const shown = useRef<string | null>(null);
   const refresh = useCallback(async (childId: string) => {
     const res = await api.listMembers(childId);
+    if (shown.current !== childId) return;
     setMembers(res.members);
     setInvitations(res.invitations);
   }, []);
 
   useEffect(() => {
+    shown.current = selected;
+    setMembers(null);
+    setInvitations([]);
+    setError(null);
     if (!selected) return;
     let ignore = false;
     api
@@ -260,7 +266,7 @@ export default function Share() {
               {children.map((c) => (
                 <Button
                   key={c.id}
-                  variant={c.id === selected ? "default" : "outline"}
+                  variant={c.id === selected ? "selected" : "outline"}
                   size="sm"
                   aria-pressed={c.id === selected}
                   onClick={() => setSelected(c.id)}
@@ -358,10 +364,11 @@ export default function Share() {
 
         <section className="flex flex-col gap-2 py-6 first:pt-0">
           <h2 className="font-serif text-title font-semibold">
-            Le cercle de {child?.name ?? "l’enfant"} ({members.length})
+            Le cercle de {child?.name ?? "l’enfant"}
+            {members && ` (${members.length})`}
           </h2>
           <ul className="flex flex-col divide-y">
-            {members.map((m) => {
+            {members?.map((m) => {
               const isSelf = m.userId === session?.user.id;
               const name = m.name?.trim();
               const label = name || m.email;

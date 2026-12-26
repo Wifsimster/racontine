@@ -53,10 +53,10 @@ export function MonthCalendar({
   }
 
   return (
-    <div className="tape tape-green mt-4 mb-2 rounded-2xl border bg-card px-3 pt-4 pb-3 shadow-card">
+    <div className="tape tape-green mt-4 mb-2 rounded-2xl border bg-card px-2 pt-4 pb-3 shadow-card">
       <div
         aria-hidden="true"
-        className="grid grid-cols-7 gap-1.5 pb-1 text-center text-xs font-extrabold text-muted-foreground"
+        className="grid grid-cols-7 gap-1 pb-1 sm:gap-1.5 text-center text-xs font-extrabold text-muted-foreground"
       >
         {WEEKDAYS.map((d, i) => (
           <span key={i}>{d}</span>
@@ -64,7 +64,7 @@ export function MonthCalendar({
       </div>
       <ol
         aria-label="Les journées du mois"
-        className="grid grid-cols-7 gap-1.5"
+        className="grid grid-cols-7 gap-1 sm:gap-1.5"
       >
         {Array.from({ length: lead }, (_, i) => (
           <li key={`v${i}`} aria-hidden="true" />

@@ -69,6 +69,13 @@ export async function enablePush(): Promise<void> {
   });
 }
 
+export async function forgetPushOnDevice(): Promise<void> {
+  if (!pushSupported()) return;
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  await sub?.unsubscribe();
+}
+
 export async function disablePush(): Promise<void> {
   if (!pushSupported()) return;
   const reg = await navigator.serviceWorker.ready;

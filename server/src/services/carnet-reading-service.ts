@@ -134,7 +134,12 @@ export class CarnetReadingService {
         return;
       }
 
-      await this.commitBatch(entryId, sorted, userId);
+      await this.commitBatch(
+        entryId,
+        sorted.filter((d) => !d.illisible),
+        sorted.filter((d) => d.illisible).flatMap((d) => d.pages),
+        userId,
+      );
     } catch (err) {
       if (this.isLatest(entryId, generation))
         await this.recordFailure(entryId, err);
@@ -164,6 +169,7 @@ export class CarnetReadingService {
   private async commitBatch(
     entryId: string,
     days: CarnetDay[],
+    unreadablePages: number[],
     userId: string,
   ): Promise<void> {
     const placeholder = await this.deps.entries.findById(entryId);
@@ -186,6 +192,15 @@ export class CarnetReadingService {
     }
 
     const warnings: Uncertainty[] = [];
+    if (unreadablePages.length)
+      warnings.push({
+        original: `page ${unreadablePages.join(", ")}`,
+        contexte:
+          "Cette partie des photos n'a pas pu être lue : ses pages sont restées attachées à cette journée. Vérifiez-les avant de publier.",
+        suggestions: [],
+        champ: null,
+        resolved: null,
+      });
     const firstRead = dated[0]!.date;
     if (firstRead !== placeholder.date) {
       const occupant = await this.deps.entries.findByDay(
@@ -193,7 +208,10 @@ export class CarnetReadingService {
         firstRead,
         placeholder.source,
       );
-      if (occupant && occupant.id !== placeholder.id) {
+      const photoDay = dated.findIndex((d) => d.date === placeholder.date);
+      if (occupant && occupant.id !== placeholder.id && photoDay > 0) {
+        dated.unshift(...dated.splice(photoDay, 1));
+      } else if (occupant && occupant.id !== placeholder.id) {
         dated[0]!.date = placeholder.date;
         warnings.push({
           original: `date du ${firstRead}`,
@@ -212,23 +230,9 @@ export class CarnetReadingService {
       else merged.push({ ...d });
     }
 
-    for (const [index, { date, day }] of merged.entries()) {
-      if (index === 0) {
-        const content = contentFromCarnetDay(day);
-        await this.deps.entries.applyReadingIfProcessing(
-          entryId,
-          {
-            ...content,
-            uncertainties: [...content.uncertainties, ...warnings],
-            date,
-            batchId: merged.length > 1 ? batchId : null,
-          },
-          itemsFromCarnetDay(day),
-        );
-        continue;
-      }
-
-      await this.commitSplitDay({
+    const [first, ...others] = merged;
+    for (const { date, day } of others) {
+      const warning = await this.commitSplitDay({
         placeholder,
         userId,
         date,
@@ -238,7 +242,20 @@ export class CarnetReadingService {
           .map((p) => attachmentIds[p - 1])
           .filter((v): v is string => Boolean(v)),
       });
+      if (warning) warnings.push(warning);
     }
+
+    const content = contentFromCarnetDay(first!.day);
+    await this.deps.entries.applyReadingIfProcessing(
+      entryId,
+      {
+        ...content,
+        uncertainties: [...content.uncertainties, ...warnings],
+        date: first!.date,
+        batchId: others.length ? batchId : null,
+      },
+      itemsFromCarnetDay(first!.day),
+    );
   }
 
   private async commitSplitDay(opts: {
@@ -248,7 +265,7 @@ export class CarnetReadingService {
     batchId: string;
     day: CarnetDay;
     attachmentIds: string[];
-  }): Promise<void> {
+  }): Promise<Uncertainty | null> {
     const { placeholder, userId, date, batchId, day, attachmentIds } = opts;
     const content = contentFromCarnetDay(day);
     const items = itemsFromCarnetDay(day);
@@ -267,7 +284,7 @@ export class CarnetReadingService {
     );
     if (created) {
       await this.deps.attachments.moveTo(attachmentIds, created.id);
-      return;
+      return null;
     }
 
     const existing = await this.deps.entries.findByDay(
@@ -275,25 +292,26 @@ export class CarnetReadingService {
       date,
       placeholder.source,
     );
-    if (!existing) return;
+    if (!existing) return null;
 
-    if (existing.status === "published") {
-      await this.deps.entries.appendUncertainty(placeholder.id, {
-        original: `pages du ${date}`,
-        contexte: `Une journée du ${date} déjà publiée a été détectée dans ce lot de photos : ses pages n'ont pas été rattachées automatiquement.`,
-        suggestions: [],
-        champ: null,
-        resolved: null,
-      });
-      return;
-    }
-
-    await this.deps.entries.replaceReading(
+    const replaced = await this.deps.entries.replaceFailedReading(
       existing.id,
       { ...content, batchId },
       items,
     );
+    if (!replaced) {
+      const state = existing.status === "published" ? "déjà publiée" : "déjà commencée";
+      return {
+        original: `pages du ${date}`,
+        contexte: `Une journée du ${date} ${state} a été détectée dans ce lot de photos : ses pages n'ont pas été rattachées automatiquement.`,
+        suggestions: [],
+        champ: null,
+        resolved: null,
+      };
+    }
+
     await this.deps.attachments.moveTo(attachmentIds, existing.id);
+    return null;
   }
 
   private async recordFailure(entryId: string, err: unknown): Promise<void> {

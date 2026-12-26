@@ -2,7 +2,7 @@
 name: Racontine — « Le carnet de souvenirs »
 source: web/src/index.css
 mode: light + dark (.dark/.light class wins, else prefers-color-scheme)
-color-format: "sRGB rgb(); OKLCH spec kept in a comment next to each value"
+color-format: "sRGB rgb()"
 colors:
   light:
     background: "rgb(249 247 242)"
@@ -161,9 +161,8 @@ règles tiennent tout :
 2. **Six crans typographiques**, interlignes multiples de 4 px.
 3. **Le papier est posé sur la table.** Chaque surface (carte, ligne de moment, polaroïd) porte une ombre douce `shadow-card` ; les objets collés (post-it, page, gommette) sont légèrement inclinés, le texte long jamais. La nuit est dessinée, pas inversée.
 
-Teintes pensées en OKLCH, **écrites en sRGB** pour que tout outil de mesure
-de contraste lise des `rgb()` ; la spécification OKLCH est en commentaire à
-côté de chaque valeur.
+Teintes **écrites en sRGB** pour que tout outil de mesure de contraste lise
+des `rgb()`.
 
 ## Colors
 
@@ -344,7 +343,7 @@ shadcn `new-york`, `radix-ui`, `lucide-react` (45 imports). Installés :
 
 | Composant | Conventions | Source |
 | --- | --- | --- |
-| `Button` | pilule `rounded-full` ; `default` : fond groseille + ombre teintée groseille ; `destructive` : fond plein + `shadow-card`, survol `*-hover` (on fonce, jamais de transparence) ; `outline` sur `bg-card` ; `secondary` bordé ; `link` souligné `decoration-primary/40` ; tailles toutes à 44 px | `ui/button.tsx` |
+| `Button` | pilule `rounded-full` ; `default` : fond groseille + ombre teintée groseille ; `destructive` : fond plein + `shadow-card`, survol `*-hover` (on fonce, jamais de transparence) ; `selected` : plein encre (`bg-foreground text-background`), pour un **choix en cours** (enfant, lieu, filtre), jamais pour une action ; `outline` sur `bg-card` ; `secondary` bordé ; `link` souligné `decoration-primary/40` ; tailles toutes à 44 px | `ui/button.tsx` |
 | `Card` | `rounded-2xl border bg-card py-5 shadow-card` | `ui/card.tsx` |
 | `Input` | `rounded-xl border-input bg-card text-body` | `ui/input.tsx` |
 | `SegmentedControl` | pilule sur `bg-card` (`aria-pressed`), segment actif plein encre (`bg-foreground text-background`) : Lire/Parcourir, La page/Mot à mot, période des Tendances ; toujours à la largeur de son contenu, jamais étiré | `components/SegmentedControl.tsx` |
@@ -353,7 +352,9 @@ shadcn `new-york`, `radix-ui`, `lucide-react` (45 imports). Installés :
 | `NewSticker` | gommette « Nouveau » groseille sur une journée non lue | `features/journal/EntryCard.tsx` |
 | `Avatar` | initiales sur pastille de feutre (`nap`, `activity`, `meal`, `anecdote`, teinte stable par nom ; jamais groseille, réservée à l'action, ni `health`, trop proche de l'erreur), posée par défaut dans `MemberRow` et en tête de chaque proche dans Administration | `components/MemberRow.tsx` |
 | `MonthCalendar` | en mode Parcourir, un calendrier par mois sous l'en-tête collant : case groseille douce par journée (fond `warning-bg` si à relire), pastilles `ITEM_DOT` des moments, étoile si temps fort, anneau groseille si non lue ; chaque case est un lien vers la journée | `features/journal/MonthCalendar.tsx` |
-| `CarnetSticker` | le petit carnet dessiné (portes de connexion, capture vide) | `components/CarnetSticker.tsx` |
+| `CarnetSticker` | le carnet fermé, dessiné en SVG (portes de connexion, capture vide) | `components/CarnetSticker.tsx` |
+| `CarnetOuvert` | la vignette de **tous** les états pleine page (vide, erreur, lecture, accès refusé) : le carnet ouvert et une gommette `icon` + `tone` ; ne pas poser d'icône nue à la place | `components/CarnetOuvert.tsx` |
+| Icônes de moments | `Repas`, `PetitDejeuner`, `Dejeuner`, `Gouter`, `Sieste`, `Activite`, `Anecdote`, `Sante`, `Humeur` : trait 2 px de Lucide et lavis `currentColor` à 22 %. Un moment ne prend jamais une icône Lucide générique ; `Sparkles` reste à Racontine | `components/moment-icons.ts` |
 | `MemberRow` | ligne de membre partagée (Proches, Partager, Administration), avatar à initiales, rôle verrouillé en texte | `components/MemberRow.tsx` |
 | `Label` | Pas de `leading-none` | `ui/label.tsx` |
 | Couche `components` | `.titre-carnet`, `.titre-accent`, `.font-hand`, `.sticker`, `.postit`, `.tape` (+ `-blue`, `-green`, `-right`), `.polaroid`, `.tilt-l/r` (±1,5°), `.tilt-ll/rr` (±4°), `.paper-ruled` (+ `--plain`), `.carnet-story`, `.measure`, `.surtitre`, `.seam`, `.scrim`, `.skeleton` | `index.css` |
@@ -427,3 +428,8 @@ Corrigés le 2026-11-09 (revue de la DA « carnet de souvenirs ») :
    l'interface web.
 7. **Ce document** — filet sombre (0,2), `--elev-2`, `--shell-max`, table
    des rayons, jetons des objets du carnet : remis d'accord avec le code.
+
+Fermés le 2026-12-26 : les choix en cours étaient en groseille (`Button`
+`default`) et passent en `selected` ; cases du calendrier à 44 px dès 390 px ;
+`h1` présent dans tous les états du Livre ; neuf traitements d'icône d'état
+remplacés par `CarnetOuvert` ; Nunito servie en un seul fichier variable.

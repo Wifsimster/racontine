@@ -296,3 +296,80 @@ test("seule la dernière lecture lancée écrit : une page ajoutée n'est pas pe
 
   assert.equal((await entries.findById("e1"))?.title, "Pages 1 et 2");
 });
+
+test("un lot n'écrase jamais une journée déjà en cours de relecture", async () => {
+  const { service, entries } = build({
+    entries: [
+      entryRecord({ id: "e1", status: "processing", date: "2026-02-01" }),
+      entryRecord({ id: "e2", status: "draft", date: "2026-02-02", title: "Corrigé à la main" }),
+    ],
+    pages: { e1: ["p1.jpg", "p2.jpg"] },
+    days: [
+      { date: "2026-02-01", pages: [1], titre: "Un" },
+      { date: "2026-02-02", pages: [2], titre: "Deux" },
+    ],
+  });
+
+  await service.read("e1", ["p1.jpg", "p2.jpg"], "user-1");
+
+  assert.equal((await entries.findById("e2"))?.title, "Corrigé à la main");
+  const first = await entries.findById("e1");
+  assert.equal(first?.status, "draft");
+  assert.match(first?.uncertainties?.at(-1)?.contexte ?? "", /déjà commencée/);
+});
+
+test("une page illisible d'un lot est signalée sans créer de journée", async () => {
+  const { service, entries, attachments } = build({
+    pages: { e1: ["p1.jpg", "p2.jpg"] },
+    days: [
+      { date: "2026-02-01", pages: [1], titre: "Un" },
+      { date: "2026-02-02", pages: [2], illisible: true },
+    ],
+  });
+
+  await service.read("e1", ["p1.jpg", "p2.jpg"], "user-1");
+
+  const entry = await entries.findById("e1");
+  assert.equal(entry?.status, "draft");
+  assert.equal(entry?.uncertainties?.at(-1)?.original, "page 2");
+  assert.equal(await entries.findByDay("child-1", "2026-02-02", "nounou"), null);
+  assert.equal((await attachments.idsFor("e1")).length, 2);
+});
+
+test("la journée photographiée reste sur place quand la première du lot existe déjà", async () => {
+  const { service, entries } = build({
+    entries: [
+      entryRecord({ id: "e1", status: "processing", date: "2026-02-02" }),
+      entryRecord({ id: "e0", status: "published", date: "2026-02-01", title: "Publiée" }),
+    ],
+    pages: { e1: ["p1.jpg", "p2.jpg"] },
+    days: [
+      { date: "2026-02-01", pages: [1], titre: "Veille" },
+      { date: "2026-02-02", pages: [2], titre: "Aujourd'hui" },
+    ],
+  });
+
+  await service.read("e1", ["p1.jpg", "p2.jpg"], "user-1");
+
+  const entry = await entries.findById("e1");
+  assert.equal(entry?.title, "Aujourd'hui");
+  assert.equal(entry?.date, "2026-02-02");
+  assert.equal((await entries.findById("e0"))?.title, "Publiée");
+});
+
+test("si une journée du lot ne s'enregistre pas, l'envoi reste relançable", async () => {
+  const { service, entries } = build({
+    pages: { e1: ["p1.jpg", "p2.jpg"] },
+    days: [
+      { date: "2026-02-01", pages: [1] },
+      { date: "2026-02-02", pages: [2] },
+    ],
+  });
+  entries.createWithItems = async () => {
+    throw new Error("base injoignable");
+  };
+
+  await service.read("e1", ["p1.jpg", "p2.jpg"], "user-1");
+
+  assert.equal((await entries.findById("e1"))?.status, "failed");
+});

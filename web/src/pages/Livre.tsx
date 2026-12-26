@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, BookHeart, CloudOff, Printer, Smile, Star } from "lucide-react";
+import { ArrowLeft, BookHeart, CloudOff, Printer, Star } from "lucide-react";
+import { Humeur } from "@/components/moment-icons";
 import { api } from "@/lib/api";
 import type { BookDay, BookResponse } from "@/lib/types";
 import { SOURCE_LABELS } from "@/lib/types";
@@ -61,7 +62,7 @@ function Day({ day }: { day: BookDay }) {
         <ul aria-label="Les moments de la journée" className="flex flex-col gap-1.5">
           {day.mood && (
             <li className="flex items-start gap-3 text-ui">
-              <Smile aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <Humeur aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <span>
                 <span className="font-bold">Humeur</span> — {fr(day.mood)}
               </span>
@@ -160,15 +161,20 @@ export default function Livre() {
       )}
 
       {error && (
-        <PageState icon={CloudOff} tone="error" title="Le livre n’a pas pu s’ouvrir">
+        <PageState icon={CloudOff} tone="error" level="h1" title="Le livre n’a pas pu s’ouvrir">
           {error}
         </PageState>
       )}
 
-      {!error && !book && <PageSkeleton label="On relie les pages" rows={2} />}
+      {!error && !book && (
+        <>
+          <h1 className="sr-only">Le livre de l’année</h1>
+          <PageSkeleton label="On relie les pages" rows={2} />
+        </>
+      )}
 
       {book && total === 0 && (
-        <PageState icon={BookHeart} title={`Pas encore de journée en ${book.year}`}>
+        <PageState icon={BookHeart} level="h1" title={`Pas encore de journée en ${book.year}`}>
           Le livre de {book.child.name} se remplira avec les journées publiées.
         </PageState>
       )}

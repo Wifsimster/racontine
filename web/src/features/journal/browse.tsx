@@ -23,7 +23,7 @@ export function ChildFilter({
       className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pr-2 pb-1"
     >
       <Button
-        variant={value === null ? "default" : "outline"}
+        variant={value === null ? "selected" : "outline"}
         size="sm"
         aria-pressed={value === null}
         className="shrink-0 snap-start"
@@ -34,13 +34,13 @@ export function ChildFilter({
       {children.map((c) => (
         <Button
           key={c.id}
-          variant={value === c.id ? "default" : "outline"}
+          variant={value === c.id ? "selected" : "outline"}
           size="sm"
           aria-pressed={value === c.id}
           className="shrink-0 snap-start"
           onClick={() => onChange(c.id)}
         >
-          <ChildMark name={c.name} current={value === c.id} />
+          <ChildMark name={c.name} />
           {c.name}
         </Button>
       ))}

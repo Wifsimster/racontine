@@ -5,8 +5,7 @@ import {
   entryEditing,
   ingestService,
 } from "../composition.js";
-import { isIsoDate } from "../domain/dates.js";
-import { isSource } from "../domain/entry-metadata.js";
+import { MAX_PAGES_PER_ENTRY } from "../services/page-service.js";
 import { requireUser } from "../plugins/auth.js";
 import {
   findNeighbours,
@@ -95,6 +94,10 @@ export async function entriesRoutes(app: FastifyInstance) {
         }
       }
     } catch (err) {
+      if ((err as { code?: unknown }).code === "FST_FILES_LIMIT")
+        return reply.code(413).send({
+          error: `Un envoi compte au plus ${MAX_PAGES_PER_ENTRY} pages.`,
+        });
       const tooLarge =
         err instanceof Error &&
         /file too large|request.*too large/i.test(err.message);
@@ -109,8 +112,8 @@ export async function entriesRoutes(app: FastifyInstance) {
       userId: req.user!.id,
       images,
       childId,
-      date: date && isIsoDate(date) ? date : undefined,
-      source: source && isSource(source) ? source : undefined,
+      date: date || undefined,
+      source: source || undefined,
     });
 
     if (!result.ok)
@@ -242,9 +245,9 @@ export async function entriesRoutes(app: FastifyInstance) {
     };
   }>("/api/entries/:id", async (req, reply) => {
     const result = await entryEditing.revise({
+      ...req.body,
       entryId: req.params.id,
       userId: req.user!.id,
-      ...(req.body ?? {}),
     });
     if (!result.ok)
       return reply.code(result.httpCode).send({ error: result.error });

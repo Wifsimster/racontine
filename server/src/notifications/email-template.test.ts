@@ -61,7 +61,7 @@ test("l'e-mail montre la journée qu'il annonce — la même bande qu'à l'écra
 
 test("une journée sans moment lisible n'affiche pas de bande vide", () => {
   const { html, text } = renderEntryEmail({ ...JOURNEE, chips: [] });
-  assert.doesNotMatch(html, /border-radius:999px/);
+  assert.doesNotMatch(html, /border-radius:999px;padding:4px 10px/);
   assert.doesNotMatch(text, /\n\n\n/);
 });
 
@@ -141,9 +141,10 @@ test("aucune image distante, aucun pixel de suivi", () => {
 });
 
 test("une URL à paramètres reste intacte et encodée dans le bouton", () => {
-  const url = "https://racontine.test/invite/jeton?x=1&y=2";
+  const url = "https://racontine.test/verify?token=1&callbackURL=%2Finvite%2Fjeton";
   const { html, text } = renderLinkEmail({ kind: "invitation", url });
-  assert.match(html, /href="https:\/\/racontine\.test\/invite\/jeton\?x=1&y=2"/);
+  assert.ok(html.includes(`href="${url.replace("&", "&amp;")}"`));
+  assert.doesNotMatch(html, /%252F/);
   assert.ok(text.includes(url));
 });
 

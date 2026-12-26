@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Bell, BookOpenText, Crop, Layers, Sparkles, Sun } from "lucide-react";
+import { CarnetOuvert } from "@/components/CarnetOuvert";
 import { Button } from "@/components/ui/button";
 import { Tip } from "./inputs";
 import { TitreCarnet } from "@/components/TitreCarnet";
@@ -8,7 +9,7 @@ import { CarnetSticker } from "@/components/CarnetSticker";
 export function CaptureDenied() {
   return (
     <div className="shell-width flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center gap-5 px-4 py-8 text-center">
-      <BookOpenText aria-hidden="true" className="size-8 text-muted-foreground" />
+      <CarnetOuvert icon={BookOpenText} />
       <div className="flex flex-col items-center gap-2">
         <h1 className="font-serif text-title font-semibold text-balance">
           Ce carnet, vous le lisez

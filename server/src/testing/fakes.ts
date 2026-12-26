@@ -9,7 +9,10 @@ import type {
 import type { CarnetDay } from "../domain/carnet.js";
 import type { ItemRow, ItemType } from "../domain/entry-items.js";
 import type { Source } from "../domain/entry-metadata.js";
-import { EntryNotReviewableError } from "../domain/errors.js";
+import {
+  EntryNotReviewableError,
+  UncertaintyGoneError,
+} from "../domain/errors.js";
 import type {
   AccessPolicy,
   ApiKeyStore,
@@ -30,6 +33,7 @@ import type {
   Paywall,
   PublicationNotifier,
   RecordedCorrection,
+  ResolvedReading,
   StoredImage,
 } from "../ports.js";
 import type {
@@ -160,13 +164,13 @@ export class FakeEntryRepository
     return true;
   }
 
-  async replaceReading(
+  async replaceFailedReading(
     entryId: string,
     patch: EntryContent & { batchId?: string | null },
     items: ItemRow[],
-  ): Promise<void> {
+  ): Promise<boolean> {
     const row = this.rows.get(entryId);
-    if (!row) return;
+    if (!row || row.status !== "failed") return false;
     this.rows.set(entryId, {
       ...row,
       ...patch,
@@ -174,6 +178,7 @@ export class FakeEntryRepository
       failureReason: null,
     });
     this.items.set(entryId, items);
+    return true;
   }
 
   async failIfProcessing(entryId: string, reason: string): Promise<boolean> {
@@ -202,18 +207,6 @@ export class FakeEntryRepository
         count++;
       }
     return count;
-  }
-
-  async appendUncertainty(
-    entryId: string,
-    uncertainty: Uncertainty,
-  ): Promise<void> {
-    const row = this.rows.get(entryId);
-    if (!row) return;
-    this.rows.set(entryId, {
-      ...row,
-      uncertainties: [...(row.uncertainties ?? []), uncertainty],
-    });
   }
 
   failNextRevision: Error | null = null;
@@ -251,11 +244,12 @@ export class FakeEntryRepository
 
   async saveResolvedReading(
     entryId: string,
-    patch: EntryRevision,
-    correction: RecordedCorrection,
+    resolve: (current: EntryRecord) => ResolvedReading,
   ): Promise<void> {
     const row = this.rows.get(entryId);
-    if (row) this.rows.set(entryId, { ...row, ...patch });
+    if (!row) throw new UncertaintyGoneError();
+    const { patch, correction } = resolve(row);
+    this.rows.set(entryId, { ...row, ...patch });
     this.corrections.push(correction);
   }
 

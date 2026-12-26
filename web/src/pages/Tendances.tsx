@@ -1,12 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  BookHeart,
-  ChartNoAxesColumn,
-  CloudOff,
-  HeartPulse,
-  Sparkles,
-} from "lucide-react";
+import { BookHeart, ChartNoAxesColumn, CloudOff } from "lucide-react";
+import { Anecdote, Sante } from "@/components/moment-icons";
 import { api } from "@/lib/api";
 import type { Child, TrendPeriod, TrendsResponse } from "@/lib/types";
 import { capitalize, dayMonth, formatDuration, fr, fullDate } from "@/lib/format";
@@ -91,13 +86,13 @@ function ChildPicker({
       {children.map((c) => (
         <Button
           key={c.id}
-          variant={value === c.id ? "default" : "outline"}
+          variant={value === c.id ? "selected" : "outline"}
           size="sm"
           aria-pressed={value === c.id}
           className="shrink-0 snap-start"
           onClick={() => onChange(c.id)}
         >
-          <ChildMark name={c.name} current={value === c.id} />
+          <ChildMark name={c.name} />
           {c.name}
         </Button>
       ))}
@@ -173,7 +168,6 @@ export default function Tendances() {
           />
           <SegmentedControl
             label="Période"
-            className="self-start"
             value={period}
             options={PERIODS}
             onChange={(p) => choisir({ period: p })}
@@ -277,7 +271,7 @@ export default function Tendances() {
               <ol className="flex flex-col divide-y border-y">
                 {t.health.map((h, i) => (
                   <li key={i} className="flex items-start gap-3 py-2.5">
-                    <HeartPulse
+                    <Sante
                       aria-hidden="true"
                       className="mt-0.5 size-4 shrink-0 text-health"
                     />
@@ -303,7 +297,7 @@ export default function Tendances() {
               <ul className="flex flex-col gap-4">
                 {t.anecdotes.map((a, i) => (
                   <li key={i} className="flex items-start gap-3">
-                    <Sparkles
+                    <Anecdote
                       aria-hidden="true"
                       className="mt-1 size-4 shrink-0 text-anecdote"
                     />
