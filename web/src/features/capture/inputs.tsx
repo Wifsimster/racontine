@@ -177,7 +177,7 @@ export function PageGrid({
           <li
             key={s.id}
             className={cn(
-              "tape polaroid flex flex-col pb-0",
+              "pose tape polaroid flex flex-col pb-0",
               i % 2 ? "tilt-r tape-blue tape-right" : "tilt-l tape-green",
             )}
           >

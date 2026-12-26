@@ -53,7 +53,7 @@ export function Toggle({
               : checked
                 ? "border-primary-foreground/40"
                 : "border-muted-foreground/70",
-            "transition-transform dur-fast ease-carnet",
+            "transition-transform dur-base ease-gomme",
             checked ? "translate-x-[1.375rem]" : "translate-x-0.5",
           )}
         />

@@ -1,4 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import type { NapWeek } from "@/lib/types";
 import { dayMonth, dayMonthShort, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -29,6 +35,8 @@ function topRoundedBar(x: number, y: number, w: number, h: number, r: number) {
     "Z",
   ].join(" ");
 }
+
+const retard = (i: number) => `${Math.min(i * 25, 250)}ms`;
 
 const HEIGHT = 216;
 const PAD_TOP = 52;
@@ -100,8 +108,9 @@ export function NapChart({ weeks }: { weeks: NapWeek[] }) {
                   {v !== null && v > 0 && (
                     <path
                       d={topRoundedBar(x, yOf(v), barW, yOf(0) - yOf(v), 4)}
+                      style={{ "--retard": retard(i) } as CSSProperties}
                       className={cn(
-                        "fill-nap transition-opacity dur-fast",
+                        "pousse-haut fill-nap transition-opacity dur-fast",
                         hover !== null && hover !== i && "opacity-40",
                       )}
                     />
@@ -212,7 +221,7 @@ export function BarList({
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
+        {rows.map((r, i) => (
           <tr key={r.key} className="align-middle">
             <th
               scope="row"
@@ -225,11 +234,16 @@ export function BarList({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "block h-3 min-w-[2px] rounded-r-[4px]",
+                    "pousse-droite block h-3 min-w-[2px] rounded-r-[4px]",
                     tone === "meal" ? "bg-meal" : "bg-activity",
                     r.count === 0 && "bg-border",
                   )}
-                  style={{ width: `${(r.count / max) * 70}%` }}
+                  style={
+                    {
+                      width: `${(r.count / max) * 70}%`,
+                      "--retard": retard(i),
+                    } as CSSProperties
+                  }
                 />
                 <span className="shrink-0 text-meta" data-tabular>
                   <span className="font-bold">{r.count}</span>

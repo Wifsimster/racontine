@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -36,9 +37,10 @@ export function CarnetOuvert({
       </svg>
       <span
         className={cn(
-          "sticker tilt-rr absolute -right-3 -bottom-3 grid size-12 place-items-center rounded-full p-0",
+          "gomme sticker tilt-rr absolute -right-3 -bottom-3 grid size-12 place-items-center rounded-full p-0",
           VIGNETTE_TONE[tone],
         )}
+        style={{ "--retard": "140ms" } as CSSProperties}
       >
         <Icon className="size-6" />
       </span>

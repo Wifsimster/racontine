@@ -330,10 +330,29 @@ Composants : Card et carte de journée `rounded-2xl`, Button `rounded-full`
 
 `@theme` : `--ease-carnet` `cubic-bezier(0.2, 0.7, 0.3, 1)`,
 `--ease-page` `cubic-bezier(0.32, 0.72, 0, 1)`, durée par défaut 180 ms.
+`--ease-gomme` `cubic-bezier(0.34, 1.45, 0.64, 1)` dépasse à peine sa cible :
+réservée à ce qui se colle ou se bascule.
 Budget : pression 120 ms (`scale(.97)`), survol 140 ms, pastille 160 ms,
 défaut 180 ms, page / panneau 220 ms (`ease-page`). Rien hors 120–260 ms sauf
 deux boucles : squelette 1 200 ms, scanner 1 800 ms. Classes : `.page-enter`,
 `.panel-down`, `.rise-enter`, `.animate-scan-sweep`, `.animate-scan-fade`.
+
+Le carnet bouge comme du papier, une seule fois, à l'arrivée
+([au ralenti](docs/screenshots/mouvement.gif)) :
+
+| Classe | Geste | Où |
+| --- | --- | --- |
+| `.gomme` | une gommette qu'on colle (260 ms) | « Nouveau », vignettes d'état, cases du calendrier, coche d'étape, compteur de notifications, reçu de publication |
+| `.pose` | un polaroïd qu'on pose (240 ms) | pages photographiées |
+| `.envol` | l'avion en papier qui arrive (260 ms) | reçu de publication |
+| `.pousse-haut`, `.pousse-droite` | une barre qui grandit depuis son axe (260 ms) | Tendances |
+| `.cascade` | les enfants entrent l'un après l'autre (30 ms d'écart, 120 ms au plus) | détail d'une journée |
+
+`SegmentedControl` fait glisser sa pilule d'un choix à l'autre (220 ms). Un
+décalage se règle par `--retard`, 250 ms au plus. Ces gestes n'animent que
+`opacity`, `scale`, `translate` et `transform` (la pilule aussi sa largeur),
+pour ne pas écraser l'inclinaison (`rotate`) des `.tilt-*`. Aucun ne porte seul
+une information, et `prefers-reduced-motion` les coupe tous.
 
 ## Components
 

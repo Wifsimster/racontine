@@ -529,7 +529,8 @@ demande de remettre d'abord la version notée dans le manifeste.
 
 Le déploiement automatique (`deploy.yml`) prend d'ailleurs un dump juste avant
 de redémarrer le serveur, dans `backups/deploiements/` (les dix derniers sont
-gardés). Il ne contient que la base : il ne remplace pas la sauvegarde quotidienne.
+gardés), ou dans `~/racontine-deploiements/` de l'utilisateur du runner quand il
+ne peut pas écrire dans le dossier de la pile. Il ne contient que la base : il ne remplace pas la sauvegarde quotidienne.
 
 Essayez la restauration **une fois**, sur une base jetable, avant d'en avoir
 besoin pour de vrai. C'est la seule façon de savoir que la sauvegarde marche.

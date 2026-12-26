@@ -380,6 +380,7 @@
 @theme {
   --ease-carnet: cubic-bezier(0.2, 0.7, 0.3, 1);
   --ease-page: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-gomme: cubic-bezier(0.34, 1.45, 0.64, 1);
   --default-transition-duration: 180ms;
   --default-transition-timing-function: var(--ease-carnet);
 }
@@ -613,6 +614,47 @@
     animation: rise-enter 220ms var(--ease-page) both;
   }
 
+  .gomme {
+    animation: gomme 260ms var(--ease-gomme) var(--retard, 0ms) both;
+  }
+  svg .gomme {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .pose {
+    animation: pose 240ms var(--ease-page) both;
+  }
+  .envol {
+    animation: envol 260ms var(--ease-page) 120ms both;
+  }
+  .pousse-haut {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: pousse-haut 260ms var(--ease-page) var(--retard, 0ms) both;
+  }
+  .pousse-droite {
+    transform-origin: left;
+    animation: pousse-droite 260ms var(--ease-page) var(--retard, 0ms) both;
+  }
+  .cascade > * {
+    animation: rise-enter 220ms var(--ease-page) both;
+  }
+  .cascade > :nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .cascade > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .cascade > :nth-child(4) {
+    animation-delay: 90ms;
+  }
+  .cascade > :nth-child(n + 5) {
+    animation-delay: 120ms;
+  }
+  details:not([open]) .cascade > * {
+    animation: none;
+  }
+
   .panel-down {
     animation: panel-down 220ms var(--ease-page) both;
   }
@@ -728,6 +770,40 @@
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+@keyframes gomme {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+
+@keyframes pose {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+    scale: 1.05;
+  }
+}
+
+@keyframes envol {
+  from {
+    opacity: 0;
+    translate: -10px 10px;
+  }
+}
+
+@keyframes pousse-haut {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes pousse-droite {
+  from {
+    transform: scaleX(0);
   }
 }
 

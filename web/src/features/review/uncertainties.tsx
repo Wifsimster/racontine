@@ -40,7 +40,7 @@ export function ResolvedReading({
       }`}
       className="tap flex min-h-11 w-full items-center gap-2 rounded-2xl bg-success-bg px-3 text-left text-success transition-colors dur-fast ease-carnet hover:bg-card"
     >
-      <Check aria-hidden="true" className="size-4 shrink-0" />
+      <Check aria-hidden="true" className="gomme size-4 shrink-0" />
       <span className="min-w-0 flex-1 truncate text-meta">
         {kept ? (
           <>
