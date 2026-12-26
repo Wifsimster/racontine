@@ -97,7 +97,7 @@ export type BillingState = {
   price: PlanPrice | null;
   canManage: boolean;
   hasSubscription: boolean;
-  billedTo: { name: string; email: string } | null;
+  billedTo: { name: string } | null;
 };
 
 export async function billingState(userId: string): Promise<BillingState> {
@@ -120,9 +120,9 @@ export async function billingState(userId: string): Promise<BillingState> {
 
   const canManage = owner !== null && owner === userId;
   let billedTo: BillingState["billedTo"] = null;
-  if (canManage) {
+  if (owner) {
     const [o] = await db
-      .select({ name: userTable.name, email: userTable.email })
+      .select({ name: userTable.name })
       .from(userTable)
       .where(eq(userTable.id, owner))
       .limit(1);

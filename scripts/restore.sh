@@ -108,7 +108,7 @@ if [ "$MODE" = "url" ]; then
 else
   compose exec -T "$DB_SERVICE" pg_restore --no-owner --no-privileges --file=- < "$DUMP" >> "$SQL"
   for service in server web; do
-    if compose ps --status running --services | grep -qx "$service"; then STOPPED="$STOPPED $service"; fi
+    if compose ps --status running --status restarting --services | grep -qx "$service"; then STOPPED="$STOPPED $service"; fi
   done
   if [ -n "$STOPPED" ]; then
     echo "→ Arrêt de :$STOPPED"

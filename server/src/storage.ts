@@ -7,7 +7,7 @@ import { ImageDecodeError } from "./domain/errors.js";
 
 const THUMB_MAX = 512;
 const ORIGINAL_MAX = 2400;
-const DECODE = { failOn: "error", limitInputPixels: 64_000_000 } as const;
+const DECODE = { failOn: "error", limitInputPixels: 120_000_000 } as const;
 const MAX_DECODES = 2;
 
 let decoding = 0;

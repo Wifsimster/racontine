@@ -62,6 +62,7 @@ STAMP="$(date +%Y-%m-%d-%H%M%S)"
 FINAL="$OUT_DIR/$STAMP"
 DEST="$OUT_DIR/.en-cours-$STAMP"
 mkdir -p "$DEST"
+find "$OUT_DIR" -mindepth 1 -maxdepth 1 -type d -name '.en-cours-20*' -mmin +1200 -exec rm -rf {} +
 
 echo "→ Sauvegarde Racontine dans $FINAL (source : $MODE)"
 

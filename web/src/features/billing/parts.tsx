@@ -129,8 +129,7 @@ export function BilledToNote({ billing }: { billing: Billing }) {
   return (
     <p className="text-meta text-muted-foreground">
       L’abonnement de ce carnet se règle depuis le compte de{" "}
-      <span className="font-bold text-foreground">{billing.billedTo.name}</span>{" "}
-      ({billing.billedTo.email}).
+      <span className="font-bold text-foreground">{billing.billedTo.name}</span>.
     </p>
   );
 }
