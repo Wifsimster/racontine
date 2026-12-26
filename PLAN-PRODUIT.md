@@ -63,7 +63,9 @@ Les journées des jeunes enfants gardés hors du domicile (nounou, MAM, crèche)
 | Self-hosted | [Home Journal](https://github.com/cidrblock/home_journal), JournalOS | Généralistes, pas de pipeline photo→LLM, pas pensés « enfant » |
 | OCR manuscrit | Transkribus, NotesOCR, VLMs locaux | Briques techniques, pas un produit famille |
 
-**Le trou dans l'offre** : personne ne fait *ingestion côté parent (photo du carnet papier) + structuration LLM + hébergement souverain + partage familial contrôlé*. C'est notre intersection.
+**Mise à jour du 2026-12-26** : lire une note manuscrite n'est plus rare. [Bubii](https://apps.apple.com/ua/app/bubii-ai-baby-tracker/id6759880101) annonce la lecture d'un compte rendu de crèche ou d'une note manuscrite, [Berry, de Huckleberry](https://huckleberry.zendesk.com/hc/en-us/articles/44561361627667-What-is-Berry), celle d'une note photographiée. Les deux en font des lignes de suivi. (Relevé sur leurs pages de présentation, applications non essayées.)
+
+**Ce qui nous distingue** n'est donc pas « l'IA lit la page », mais l'ensemble : *la nounou ne change rien, la page devient un récit en français qui garde l'écriture à côté, les doutes sont montrés au parent, les proches lisent sans mot de passe, et tout peut s'héberger chez soi*. L'accueil et le README ouvrent là-dessus, dans cet ordre.
 
 ### 2.5 Hypothèses à valider (par ordre de risque)
 | # | Hypothèse | Test | Critère de succès |

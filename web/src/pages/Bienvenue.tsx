@@ -12,6 +12,8 @@ import { MarqueSignature } from "@/components/Marque";
 import { StudioCard } from "@/components/Studio";
 import { SHEET } from "@/features/login/parts";
 import { OfferIncludes } from "@/features/billing/parts";
+import { Demonstration } from "@/features/accueil/Demonstration";
+import { Differences } from "@/features/accueil/Differences";
 
 export default function Bienvenue() {
   const [offer, setOffer] = useState<BillingOffer | null | undefined>(undefined);
@@ -61,35 +63,65 @@ export default function Bienvenue() {
         </div>
       </header>
 
-      <main className="rise-enter mx-auto flex w-full max-w-[26rem] flex-col pt-[5.25rem] pr-5 pb-6 pl-10 lg:grid lg:max-w-[64rem] lg:grid-cols-[minmax(0,1fr)_26rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-16 lg:px-10 lg:pt-32 lg:pb-16 xl:gap-x-24">
-        <div className="lg:col-start-1 lg:row-start-1 lg:pt-4">
-          <DoorTitle appName={appName} />
-          <p className="carnet-story mt-4 text-foreground lg:max-w-[22ch] lg:text-[1.375rem] lg:leading-9">
-            {"Photographiez le carnet : la journée s’écrit, les proches la lisent."}
-          </p>
+      <main className="rise-enter mx-auto w-full max-w-[26rem] pt-[5.25rem] pr-5 pb-6 pl-10 lg:max-w-[64rem] lg:px-10 lg:pt-24 lg:pb-16">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-center lg:gap-x-16 xl:gap-x-24">
+          <div>
+            <DoorTitle appName={appName} />
+            <p className="titre-carnet mt-6 text-balance">
+              La nounou écrit à la main. Vos proches lisent{" "}
+              <span className="titre-accent text-primary">une histoire.</span>
+            </p>
+            <p className="carnet-story mt-4 max-w-[28rem] text-pretty text-foreground">
+              Le soir, photographiez la page du carnet. Racontine en fait une
+              journée racontée, que vous relisez avant de la partager.
+            </p>
+            <div className="mt-6 flex flex-col gap-2 lg:max-w-[26rem]">
+              <Commencer signupEnabled={signupEnabled} />
+              {signupEnabled && offer && offer.trialDays > 0 && (
+                <p className="text-meta text-muted-foreground">
+                  {offer.trialDays} jours gratuits, sans carte bancaire.
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="mt-12 lg:mt-0">
+            <Demonstration />
+          </div>
         </div>
 
-        <div className="flex flex-col lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:-mt-7">
-          {offer === undefined ? (
-            <OffreSquelette />
-          ) : (
-            <Offre offer={offer} signupEnabled={signupEnabled} />
-          )}
+        <Differences />
+
+        <div className="mt-16 lg:mt-24 lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-x-16 xl:gap-x-24">
+          <div>
+            <h2 className="titre-carnet text-balance">
+              Vos souvenirs{" "}
+              <span className="titre-accent text-primary">restent à vous.</span>
+            </h2>
+            <p className="carnet-story mt-4 max-w-[28rem] text-pretty text-foreground">
+              Si vous arrêtez, le journal reste lisible et partagé. Vous pouvez
+              tout télécharger, photos comprises, ou installer Racontine chez
+              vous.
+            </p>
+            <p className="mt-4 flex max-w-[28rem] items-start gap-2 text-meta text-muted-foreground">
+              <ShieldCheck
+                className="mt-0.5 size-3.5 shrink-0"
+                aria-hidden="true"
+              />
+              <span>
+                {"Ni publicité, ni revente : Racontine est payé par les familles, pas par leurs données."}
+              </span>
+            </p>
+          </div>
+          <div className="flex flex-col">
+            {offer === undefined ? (
+              <OffreSquelette />
+            ) : (
+              <Offre offer={offer} signupEnabled={signupEnabled} />
+            )}
+          </div>
         </div>
 
-        <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
-          <p className="mt-4 flex items-start gap-2 text-meta text-muted-foreground lg:max-w-[34ch]">
-            <ShieldCheck
-              className="mt-0.5 size-3.5 shrink-0"
-              aria-hidden="true"
-            />
-            <span>
-              {"Ni publicité, ni revente : Racontine est payé par les familles, pas par leurs données."}
-            </span>
-          </p>
-
-          <MarqueSignature className="mt-6" />
-        </div>
+        <MarqueSignature className="mt-8" />
       </main>
     </div>
   );
@@ -165,15 +197,7 @@ function Offre({
         <div className="flex flex-col gap-2">
           {signupEnabled ? (
             <>
-              <Button asChild size="lg" className="action-width">
-                <Link
-                  to="/login?porte=inscription"
-                  onClick={() => mesure("accueil_commencer")}
-                >
-                  <BookOpenText aria-hidden="true" />
-                  Commencer l’essai gratuit
-                </Link>
-              </Button>
+              <Commencer signupEnabled />
               {price && (
                 <p className="text-meta text-muted-foreground">
                   Ensuite {formatPrice(price)} pour continuer à ajouter des
@@ -184,12 +208,7 @@ function Offre({
             </>
           ) : (
             <>
-              <Button asChild size="lg" className="action-width">
-                <Link to="/login" onClick={() => mesure("accueil_commencer")}>
-                  <BookOpenText aria-hidden="true" />
-                  Ouvrir mon carnet
-                </Link>
-              </Button>
+              <Commencer signupEnabled={false} />
               <p className="text-meta text-muted-foreground">
                 {"Les inscriptions sont fermées sur cette instance : les proches invités arrivent par le lien reçu par e-mail."}
               </p>
@@ -216,6 +235,20 @@ function Offre({
 
       <StudioCard className="mt-6" />
     </>
+  );
+}
+
+function Commencer({ signupEnabled }: { signupEnabled: boolean }) {
+  return (
+    <Button asChild size="lg" className="action-width">
+      <Link
+        to={signupEnabled ? "/login?porte=inscription" : "/login"}
+        onClick={() => mesure("accueil_commencer")}
+      >
+        <BookOpenText aria-hidden="true" />
+        {signupEnabled ? "Commencer l’essai gratuit" : "Ouvrir mon carnet"}
+      </Link>
+    </Button>
   );
 }
 

@@ -21,9 +21,10 @@ coller dans un post ou une publicité.
 1. **On parle à un parent fatigué, à 21 h, le carnet posé sur la table.** Pas à
    un acheteur de logiciel. Le premier mot du post doit être une scène qu'il
    reconnaît, jamais une fonctionnalité.
-2. **La nounou n'a rien à installer.** C'est le seul argument que les
-   concurrents ne peuvent pas copier — il est dans les trois premières lignes,
-   toujours.
+2. **La nounou n'a rien à installer, et la page devient une histoire.** « L'IA lit
+   le carnet » ne distingue plus personne ; ce couple-là, si. Il est dans les
+   trois premières lignes, toujours. La phrase de référence : « La nounou écrit
+   à la main. Vos proches lisent une histoire. »
 3. **On ne promet que ce que le produit fait.** Pas de chiffres inventés, pas de
    témoignage fabriqué, pas de « des milliers de familles ». Racontine est jeune
    et le dit : c'est plus crédible qu'un faux succès.
