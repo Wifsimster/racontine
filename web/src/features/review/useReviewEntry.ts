@@ -60,16 +60,22 @@ export function useReviewEntry(id: string) {
 
   useEffect(() => {
     let alive = true;
+    let reading = false;
+    const again = () => {
+      pollRef.current = setTimeout(() => void fetchEntry().catch(fail), 2500);
+    };
     const fetchEntry = async (): Promise<void> => {
       const e = await api.getEntry(id);
       if (!alive) return;
       setLoadError(null);
       hydrate(e);
-      if (e.status === "processing")
-        pollRef.current = setTimeout(() => void fetchEntry().catch(fail), 2500);
+      reading = e.status === "processing";
+      if (reading) again();
     };
     const fail = (err: unknown) => {
-      if (alive) setLoadError(err instanceof Error ? err.message : String(err));
+      if (!alive) return;
+      if (reading) again();
+      else setLoadError(err instanceof Error ? err.message : String(err));
     };
     fetchEntry().catch(fail);
     return () => {

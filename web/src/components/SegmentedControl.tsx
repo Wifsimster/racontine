@@ -24,7 +24,7 @@ export function SegmentedControl<T extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        "inline-flex items-stretch gap-1 rounded-full bg-card p-1 shadow-card ring-1 ring-border",
+        "inline-flex w-fit items-stretch self-start gap-1 rounded-full bg-card p-1 shadow-card ring-1 ring-border",
         className,
       )}
     >

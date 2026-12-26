@@ -4,14 +4,14 @@ import { Link } from "react-router-dom";
 import {
   Camera,
   ChevronDown,
-  Moon,
   RotateCcw,
   ScanLine,
-  Soup,
   Sparkles,
   Trash2,
   TriangleAlert,
 } from "lucide-react";
+import { CarnetOuvert } from "@/components/CarnetOuvert";
+import { Activite, Repas, Sieste } from "@/components/moment-icons";
 import { type Entry } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -160,9 +160,7 @@ export function ProcessingView({ attachments }: { attachments: Entry["attachment
         ]}
         className="w-full"
       />
-      <span className="grid size-16 place-items-center rounded-3xl bg-primary-soft text-primary">
-        <ScanLine className="size-7" aria-hidden="true" />
-      </span>
+      <CarnetOuvert icon={ScanLine} tone="locked" />
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 className="font-serif text-title font-semibold">
           Racontine lit le carnet
@@ -202,7 +200,7 @@ export function ProcessingView({ attachments }: { attachments: Entry["attachment
       </div>
 
       <ul aria-hidden="true" className="flex w-full flex-col gap-2">
-        {[Soup, Moon, Sparkles].map((Icon, i) => (
+        {[Repas, Sieste, Activite].map((Icon, i) => (
           <li
             key={i}
             className="flex items-center gap-3 rounded-xl border bg-card px-4 py-3"
@@ -249,7 +247,7 @@ export function ReadFailed({
   retrying: boolean;
   error: string | null;
   onRetry: () => void;
-  onDelete: () => void;
+  onDelete: (() => void) | null;
   confirmOpen: boolean;
   onConfirmOpenChange: (open: boolean) => void;
   onConfirmDelete: () => void;
@@ -265,9 +263,7 @@ export function ReadFailed({
         ]}
         className="w-full"
       />
-      <span className="grid size-16 place-items-center rounded-3xl bg-warning-bg text-warning">
-        <TriangleAlert className="size-7" aria-hidden="true" />
-      </span>
+      <CarnetOuvert icon={TriangleAlert} tone="warning" />
       <div className="flex flex-col items-center gap-2 text-center">
         <p className="surtitre text-muted-foreground">{when}</p>
         <h1 className="font-serif text-title font-semibold">
@@ -321,10 +317,12 @@ export function ReadFailed({
         <Button asChild variant="outline">
           <Link to="/">Revenir au journal</Link>
         </Button>
-        <Button variant="ghost" onClick={onDelete}>
-          <Trash2 aria-hidden="true" />
-          Supprimer cette journée
-        </Button>
+        {onDelete && (
+          <Button variant="ghost" onClick={onDelete}>
+            <Trash2 aria-hidden="true" />
+            Supprimer cette journée
+          </Button>
+        )}
       </div>
 
       <DeleteDialog
@@ -345,9 +343,7 @@ export function LoadFailed({
 }) {
   return (
     <section className="rise-enter mx-auto flex min-h-[calc(100svh-3.5rem)] w-full max-w-lg flex-col items-center justify-center gap-5 p-4">
-      <span className="grid size-16 place-items-center rounded-3xl bg-warning-bg text-warning">
-        <TriangleAlert className="size-7" aria-hidden="true" />
-      </span>
+      <CarnetOuvert icon={TriangleAlert} tone="warning" />
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 className="font-serif text-title font-semibold">
           Cette journée ne s’ouvre pas

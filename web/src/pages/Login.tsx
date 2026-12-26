@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DoorTitle } from "@/components/Door";
-import { useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { ArrowLeft, Mail, ShieldCheck } from "lucide-react";
-import { authClient } from "@/lib/auth-client";
+import { authClient, useSession } from "@/lib/auth-client";
 import { api } from "@/lib/api";
 import { mesure } from "@/lib/mesure";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,7 @@ import { StudioSignature } from "@/components/Studio";
 
 export default function Login() {
   const location = useLocation();
+  const { data: session } = useSession();
   const next = useMemo(() => {
     const from = (
       location.state as { from?: { pathname?: string; search?: string } } | null
@@ -184,6 +185,7 @@ export default function Login() {
     if (!sentTo || busy) return;
     setBusy(true);
     setResent(false);
+    setProblem(null);
     try {
       const sent =
         sentKind === "forgot"
@@ -223,6 +225,8 @@ export default function Login() {
           ? "Créer un compte"
           : "Connexion";
 
+  if (session && !busy) return <Navigate to={next} replace />;
+
   return (
     <div
       className="relative isolate min-h-svh overflow-hidden pt-safe pb-safe [--input:rgb(140_142_152)] dark:[--input:rgb(110_112_120)]"
@@ -244,8 +248,11 @@ export default function Login() {
             email={sentTo}
             resent={resent}
             busy={busy}
+            problem={problem}
+            problemRef={alertRef}
             onResend={resend}
             onChange={() => {
+              setProblem(null);
               setSentTo(null);
               setResent(false);
               wantFocus.current = true;

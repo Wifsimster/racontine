@@ -3,6 +3,7 @@ import { Baby, Camera, Check, ChevronDown, X } from "lucide-react";
 import { type Child, type EntrySource, SOURCE_LABELS } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import { pageCount, type Shot } from "./model";
@@ -34,15 +35,20 @@ export function DayRow({
   onChildId,
   source,
   onSource,
+  newName,
+  onNewName,
 }: {
   kids: Child[];
   childId: string;
   onChildId: (id: string) => void;
   source: EntrySource;
   onSource: (s: EntrySource) => void;
+  newName: string | null;
+  onNewName: (name: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const name = kids.find((c) => c.id === childId)?.name;
+  const [toggled, setOpen] = useState<boolean | null>(null);
+  const open = toggled ?? newName !== null;
+  const name = kids.find((c) => c.id === childId)?.name || newName?.trim();
 
   return (
     <section>
@@ -50,13 +56,13 @@ export function DayRow({
         type="button"
         aria-expanded={open}
         aria-controls="journee-reglages"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(!open)}
         className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-2 rounded-md px-2 py-2 text-left outline-none transition-colors dur-fast ease-carnet hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Baby className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 text-ui">
           <span className="font-bold text-foreground">
-            {name ?? "Votre enfant"}
+            {name || "Votre enfant"}
           </span>
           <span aria-hidden="true" className="text-muted-foreground">
             ·
@@ -98,10 +104,20 @@ export function DayRow({
             </div>
           )}
 
-          {kids.length === 0 && (
-            <p className="text-meta text-muted-foreground">
-              Un profil sera créé au premier envoi ; vous le renommerez ensuite.
-            </p>
+          {newName !== null && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="capture-prenom">Prénom de l’enfant</Label>
+              <Input
+                id="capture-prenom"
+                value={newName}
+                maxLength={80}
+                autoComplete="off"
+                onChange={(e) => onNewName(e.target.value)}
+              />
+              <p className="text-meta text-muted-foreground">
+                Son carnet sera créé à ce nom au premier envoi.
+              </p>
+            </div>
           )}
 
           <div className="flex flex-col gap-1.5">
@@ -115,7 +131,7 @@ export function DayRow({
                 <Button
                   key={s}
                   type="button"
-                  variant={source === s ? "default" : "outline"}
+                  variant={source === s ? "selected" : "outline"}
                   size="sm"
                   aria-pressed={source === s}
                   onClick={() => onSource(s)}

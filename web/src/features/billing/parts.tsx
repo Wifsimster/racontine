@@ -11,6 +11,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { CarnetOuvert } from "@/components/CarnetOuvert";
 import { api } from "@/lib/api";
 import {
   formatAmount,
@@ -315,12 +316,7 @@ export function BillingCallout({ billing }: { billing: Billing }) {
 export function CapturePaused({ billing }: { billing: Billing }) {
   return (
     <div className="shell-width flex min-h-[calc(100svh-3.5rem)] flex-col items-center justify-center gap-5 px-4 py-8 text-center">
-      <span
-        aria-hidden="true"
-        className="grid size-16 place-items-center rounded-3xl bg-primary-soft text-primary"
-      >
-        <Lock className="size-7" />
-      </span>
+      <CarnetOuvert icon={Lock} tone="locked" />
       <div className="flex flex-col items-center gap-2">
         <h1 className="font-serif text-title font-semibold text-balance">
           Le carnet est en pause

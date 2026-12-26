@@ -114,6 +114,8 @@ export function LinkSent({
   email,
   resent,
   busy,
+  problem,
+  problemRef,
   onResend,
   onChange,
 }: {
@@ -121,6 +123,8 @@ export function LinkSent({
   email: string;
   resent: boolean;
   busy: boolean;
+  problem: Problem | null;
+  problemRef: React.RefObject<HTMLDivElement | null>;
   onResend: () => void;
   onChange: () => void;
 }) {
@@ -147,6 +151,8 @@ export function LinkSent({
           </span>
         </p>
       </div>
+
+      {problem && <ProblemNote problem={problem} ref={problemRef} />}
 
       <div className="flex flex-col gap-2">
         <Button

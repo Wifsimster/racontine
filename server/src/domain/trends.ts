@@ -64,6 +64,8 @@ function fold(s: string): string {
 
 const APPETITE_RULES: [AppetiteLevel, RegExp][] = [
   ["refus", /\brefus|\bvomi|\brien mange|\bn'a rien|\bpas mange|\bn'a pas mange|\bne mange pas\b/],
+  ["peu", /\bpas (?:tres |vraiment )?bien\b/],
+  ["partie", /\bpas (?:tout|fini|termine)\b/],
   ["bien", /\bpresque tout\b/],
   [
     "tout",

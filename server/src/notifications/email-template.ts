@@ -13,7 +13,7 @@ const INK = {
   paper: "#F9F7F2",
   sheet: "#FEFDFA",
   text: "#242846",
-  pale: "#5E6276",
+  pale: "#505468",
   border: "#DBDDE8",
   primary: "#B8284D",
   onPrimary: "#FDFCF7",
@@ -51,14 +51,11 @@ function shell(feuille: string): string {
     <tr><td style="padding-bottom:14px">
       <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse"><tr>
         <td style="vertical-align:middle">${markHtml()}</td>
-        <td style="vertical-align:middle;padding-left:10px;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${INK.pale}">Carnet de liaison</td>
+        <td style="vertical-align:middle;padding-left:10px;font-size:14px;line-height:20px;font-weight:700;color:${INK.pale}">Carnet de liaison</td>
       </tr></table>
     </td></tr>
 
     <tr><td>
-      <!-- La feuille : bord gauche carré, posé sur son trait de marge
-           groseille — la même géométrie que la feuille de l'écran de
-           connexion, où une page est reliée du côté de la couture. -->
       <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%">
         <tr>
           <td style="width:3px;background:${INK.primary}"></td>
@@ -69,13 +66,13 @@ ${feuille}
       </table>
     </td></tr>
 
-    <tr><td style="padding-top:16px;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${INK.pale}">Propulsé par Racontine</td></tr>
+    <tr><td style="padding-top:16px;font-size:14px;line-height:20px;font-weight:700;color:${INK.pale}">Propulsé par Racontine</td></tr>
   </table>
 </div>`;
 }
 
 function buttonHtml(link: string, label: string): string {
-  return `<a href="${encodeURI(link)}" style="display:inline-block;padding:12px 22px;background:${INK.primary};color:${INK.onPrimary};border-radius:16px;font-size:15px;font-weight:700;text-decoration:none">${escapeHtml(label)}</a>`;
+  return `<a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 22px;background:${INK.primary};color:${INK.onPrimary};border-radius:999px;font-size:15px;font-weight:700;text-decoration:none">${escapeHtml(label)}</a>`;
 }
 
 export function renderEntryEmail(params: {
@@ -95,7 +92,7 @@ export function renderEntryEmail(params: {
     (glance ? `\n${glance}\n` : "") +
     `\nOuvrir la journée : ${link}\n\n\u2014 Propulsé par Racontine`;
 
-  const html = shell(`            <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${INK.pale}">${escapeHtml(day.dateLabel)}</p>
+  const html = shell(`            <p style="margin:0 0 6px;font-size:14px;line-height:20px;font-weight:700;color:${INK.pale}">${escapeHtml(day.dateLabel)}</p>
             <p style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:28px;font-weight:600;color:${INK.text}">La journée de ${escapeHtml(day.childName)}</p>
             ${chipsHtml(chips)}
             <p style="margin:0 0 8px;font-size:16px;line-height:26px;color:${INK.text}">${escapeHtml(greeting)}</p>
@@ -146,13 +143,13 @@ export function renderDigestEmail(params: {
   const rows = shown
     .map(
       (e) => `<tr><td style="padding:10px 0;border-top:1px solid ${INK.border}">
-              <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${INK.pale}">${escapeHtml(e.dateLabel)}</p>
+              <p style="margin:0;font-size:14px;line-height:20px;font-weight:700;color:${INK.pale}">${escapeHtml(e.dateLabel)}</p>
               ${e.title ? `<p style="margin:2px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:24px;font-weight:600;color:${INK.text}">${escapeHtml(e.title)}</p>` : ""}
               ${e.highlight ? `<p style="margin:4px 0 0;font-size:15px;line-height:22px;color:${INK.text}">${escapeHtml(e.highlight)}</p>` : ""}
             </td></tr>`,
     )
     .join("");
-  const html = shell(`            <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${INK.pale}">${escapeHtml(eyebrow)}</p>
+  const html = shell(`            <p style="margin:0 0 6px;font-size:14px;line-height:20px;font-weight:700;color:${INK.pale}">${escapeHtml(eyebrow)}</p>
             <p style="margin:0 0 14px;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:28px;font-weight:600;color:${INK.text}">${escapeHtml(heading)}</p>
             <p style="margin:0 0 8px;font-size:16px;line-height:26px;color:${INK.text}">${escapeHtml(greeting)}</p>
             <p style="margin:0 0 14px;font-size:16px;line-height:26px;color:${INK.text}">${escapeHtml(body)}</p>

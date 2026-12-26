@@ -392,14 +392,10 @@ export default function Administration() {
             "invitation en attente",
             "invitations en attente",
           ],
-        ].map(([n, one, many], i) => (
+        ].map(([n, one, many]) => (
           <div
             key={String(one)}
-            className={
-              i > 0
-                ? "flex flex-row-reverse justify-end gap-1 before:content-['·'] before:order-last before:pr-1"
-                : "flex flex-row-reverse justify-end gap-1"
-            }
+            className="flex flex-row-reverse justify-end gap-1 not-last:before:content-['·']"
           >
             <dt>{Number(n) > 1 ? many : one}</dt>
             <dd className="font-bold text-foreground" data-tabular>

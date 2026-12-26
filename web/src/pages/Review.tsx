@@ -12,6 +12,7 @@ import {
 import { api } from "@/lib/api";
 import { canWrite } from "@/lib/access";
 import { preloadImage } from "@/lib/image";
+import { oublierFil } from "@/lib/journal-view";
 import {
   type EntrySource,
   type Uncertainty,
@@ -205,6 +206,7 @@ export default function Review() {
           { ...currentPatch(), publish },
           ctrl?.signal,
         );
+        oublierFil();
         if (publish) {
           leaving.current = true;
           const batchId = entry?.batchId;
@@ -272,14 +274,19 @@ export default function Review() {
   const canEditEntry =
     !entry || roles === null ? true : canWrite(roles.get(entry.childId));
 
+  const canDeleteEntry =
+    !entry || roles === null || roles.get(entry.childId) === "admin";
+
   const aMarquerLu =
     entry?.status === "published" && entry.read === false ? entry.id : null;
   useEffect(() => {
     if (aMarquerLu) void api.setEntryRead(aMarquerLu, true).catch(() => {});
   }, [aMarquerLu]);
 
+  const busy = saving !== null || resolvingIndex !== null;
+
   useEffect(() => {
-    if (!canEditEntry) return;
+    if (!canEditEntry || busy) return;
     function onKey(e: KeyboardEvent) {
       if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
       e.preventDefault();
@@ -287,7 +294,7 @@ export default function Review() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [save, canEditEntry]);
+  }, [save, canEditEntry, busy]);
 
   async function resolveUncertainty(index: number, value: string) {
     setResolvingIndex(index);
@@ -295,6 +302,7 @@ export default function Review() {
     try {
       await api.updateEntry(id, currentPatch());
       const e = await api.resolveUncertainty(id, index, value);
+      oublierFil();
       hydrate(e);
       setOpenUncertainty(null);
       setJustResolved(index);
@@ -312,6 +320,7 @@ export default function Review() {
     );
     setJustResolved(null);
     if (!el) return;
+    el.focus({ preventScroll: true });
     const r = el.getBoundingClientRect();
     const top = 64;
     const bottom = window.innerHeight - (barRef.current?.offsetHeight ?? 104) - 8;
@@ -378,9 +387,17 @@ export default function Review() {
   }, [showBar]);
 
   async function remove() {
-    await api.deleteEntry(id);
-    leaving.current = true;
-    nav("/");
+    setError(null);
+    try {
+      await api.deleteEntry(id);
+      oublierFil();
+      leaving.current = true;
+      nav("/");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Échec de la suppression",
+      );
+    }
   }
 
   async function retryRead() {
@@ -484,7 +501,7 @@ export default function Review() {
         retrying={retrying}
         error={error}
         onRetry={retryRead}
-        onDelete={() => setConfirmDelete(true)}
+        onDelete={canDeleteEntry ? () => setConfirmDelete(true) : null}
         confirmOpen={confirmDelete}
         onConfirmOpenChange={setConfirmDelete}
         onConfirmDelete={remove}
@@ -557,7 +574,10 @@ export default function Review() {
         </div>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-6">
+      <div
+        inert={busy}
+        className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] md:gap-6"
+      >
         <section
           aria-label="La source"
           className="flex flex-col gap-3 md:sticky md:top-4 md:self-start"
@@ -566,7 +586,7 @@ export default function Review() {
             type="button"
             onClick={() => setSourceOpen((v) => !v)}
             aria-expanded={sourceOpen}
-            aria-controls="rv-source"
+            aria-controls="rv-pages"
             className="tap flex min-h-11 w-full items-center gap-3 rounded-2xl border bg-card p-2 text-left shadow-card transition-colors dur-fast ease-carnet outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring md:hidden"
           >
             <span className="flex shrink-0 -space-x-2" aria-hidden="true">
@@ -605,7 +625,7 @@ export default function Review() {
           </button>
 
           <div
-            id="rv-source"
+            id="rv-pages"
             className={cn("flex-col gap-3", sourceOpen ? "flex" : "hidden md:flex")}
           >
             <p className="hidden items-baseline justify-between gap-3 md:flex">
@@ -946,6 +966,7 @@ export default function Review() {
       <LeaveGuardDialog
         open={blocker.state === "blocked"}
         saving={saving === "draft"}
+        error={error}
         onDismiss={() => {
           if (blocker.state === "blocked") blocker.reset();
         }}

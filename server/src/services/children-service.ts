@@ -33,7 +33,7 @@ export class ChildrenService {
 
     const child = await this.children.createWithOwner({
       name,
-      birthdate: birthdate ?? null,
+      birthdate: birthdate || null,
       ownerUserId: input.userId,
     });
     return { ok: true, child };

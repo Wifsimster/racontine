@@ -2,7 +2,7 @@ export type EntryStatus = "processing" | "draft" | "published" | "failed";
 export type EntrySource = "nounou" | "mam" | "creche" | "maison";
 export type ItemType = "meal" | "nap" | "activity" | "anecdote" | "health";
 
-export type MealData = { moment: string; contenu: string; appetit?: string };
+export type MealData = { moment?: string; contenu?: string; appetit?: string };
 export type NapData = { debut?: string; fin?: string; note?: string };
 export type ActivityData = { label: string };
 export type AnecdoteData = { text: string };

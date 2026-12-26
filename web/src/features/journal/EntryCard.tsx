@@ -8,10 +8,10 @@ import {
   Heart,
   ScanLine,
   PenLine,
-  Smile,
   Star,
   TriangleAlert,
 } from "lucide-react";
+import { Humeur } from "@/components/moment-icons";
 import {
   type Entry,
   SOURCE_LABELS,
@@ -446,7 +446,7 @@ export function EntryCard({
 export function MoodLine({ mood }: { mood: string }) {
   return (
     <li className="flex items-start gap-3 text-ui">
-      <Smile
+      <Humeur
         aria-hidden="true"
         className="mt-0.5 size-4 shrink-0 text-muted-foreground"
       />

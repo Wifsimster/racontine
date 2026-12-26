@@ -23,22 +23,19 @@ pnpm brand            # icônes, favicon, pastille, carte de lien, géométrie R
 pnpm brand:lettering  # le lettrage vectorisé (rare : si une police change)
 ```
 
-### Elle grandit avec sa taille
+### Un carnet, pas une lettre
 
-Deux états, et le seuil est celui de la lisibilité — à 16 px, un R de 6 px n'est
-plus une lettre, c'est une tache.
+La marque **est** le carnet que l'app dessine partout : une couverture groseille,
+son dos plus sombre, une étiquette de papier collée de travers et l'étoile du
+temps fort. Elle grandit avec sa taille :
 
 | État | Taille | Dessin | Où |
 |---|---|---|---|
-| **Compact** | < 64 px | le R seul, capitale à 300/512 | `favicon.svg` (l'onglet) |
-| **Page** | ≥ 64 px | le R **posé** : trait de marge sur toute la hauteur, le R écrit juste à sa droite, deux réglures dessous — la seconde s'arrêtant court | icônes PWA, Apple, en-tête de l'app, carte de lien |
-| **Silhouette** | une couleur | la même page, sans tuile | pastille de notification Android, signature en pied de porte |
+| **Compact** | < 64 px | la couverture, son dos, le R en papier | `favicon.svg`, en-tête de l'app |
+| **Page** | ≥ 64 px | la couverture, l'étiquette portant le R, l'étoile | icônes PWA, Apple, carte de lien |
+| **Silhouette** | une couleur | le dos et la couverture, l'étoile en réserve | pastille de notification Android, signature en pied de porte |
 
-L'état *page* n'est pas une figure de style : la réglure et le trait de marge
-sont **déjà** la signature du produit (`.paper-ruled`, `--rule-margin`), employés
-sur chaque écran. La marque cesse d'être une lettre dans une boîte — que
-n'importe quel produit en R pourrait porter — pour devenir la seule chose que
-Racontine dessine partout ailleurs.
+![La marque, les icônes de moments et les écrans](./screenshots/identite.webp)
 
 ### Ce que chaque rendu produit, et pourquoi il diffère
 
@@ -46,7 +43,7 @@ Racontine dessine partout ailleurs.
 |---|---|---|
 | `public/favicon.svg` | compact, vectoriel | le seul vu à 16 px |
 | `public/pwa-192.png`, `pwa-512.png` | page, coins arrondis | la tuile est posée telle quelle |
-| `public/pwa-maskable-512.png` | page, **plein bord**, contracté à 72 % | la plateforme pose SON masque ; tout ce qui compte doit tenir dans le cercle de 80 % (rayon 204,8 px) |
+| `public/pwa-maskable-512.png` | page, **plein bord**, contracté à 76 % | la plateforme pose SON masque ; tout ce qui compte doit tenir dans le cercle de 80 % (rayon 204,8 px) |
 | `public/apple-touch-icon.png` | page, plein bord, 180 px | iOS redessine son squircle, et de vieux iOS composent les coins transparents sur du **noir** |
 | `public/badge-96.png` | silhouette blanche sur transparent | Android ne garde que l'**alpha** d'un badge : une tuile pleine y devient un carré gris |
 | `public/og.png` | la carte de lien, 1200 × 630 | voir §3 |
@@ -55,8 +52,7 @@ Racontine dessine partout ailleurs.
 ### Le verrou, et la signature
 
 - **`<Marque />`** ([`src/components/Marque.tsx`](../web/src/components/Marque.tsx))
-  porte la tuile à 26 px dans l'en-tête et sur l'écran de démarrage. C'est
-  *exactement* ce que porte l'écran d'accueil.
+  porte l'état compact à 28 px dans l'en-tête et sur l'écran de démarrage.
 - **`BookOpenText` n'est plus la marque.** Cette icône Lucide servait de logo
   dans l'en-tête *et* d'icône pour l'entrée « Le journal » du menu : le produit
   et l'une de ses cinq destinations avaient le même glyphe. Elle ne sert plus
@@ -112,7 +108,7 @@ composé, en sRGB.
 Ce sont celles qu'on oublie, et ce sont les seules que voient les gens qui n'ont
 pas encore de compte.
 
-### L'e-mail — [`server/src/notifications.ts`](../server/src/notifications.ts)
+### L'e-mail — [`server/src/notifications/email-template.ts`](../server/src/notifications/email-template.ts)
 
 Une mamie lectrice ne verra peut-être jamais l'app : elle reçoit un e-mail le
 soir et clique. Il porte le carnet — papier, feuille bordée de son trait de
@@ -168,9 +164,7 @@ Deux signes, et pas un de plus :
 
 - **La pastille d'initiale, achromatique.** La tentation évidente serait une
   couleur par enfant ; elle est interdite par la règle 1 du §2. L'initiale se
-  pose en Fraunces sur `--muted`. Le seul état coloré, `current`, passe en
-  groseille pâle pour dire « c'est ce carnet-ci que vous regardez » — la couleur
-  de l'action, employée à désigner.
+  pose en Fraunces sur un post-it, sélectionnée ou non.
 - **L'âge en clair.** `birthdate` était dans le modèle depuis le début et n'était
   lu nulle part. Dans six ans, on relira « 2 ans et 4 mois » plus souvent que
   « 8 septembre ».

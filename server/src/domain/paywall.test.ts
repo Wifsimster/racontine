@@ -109,3 +109,10 @@ test("l'essai dure bien quatorze jours à partir de l'ouverture du foyer", () =>
   assert.equal(daysUntil(trialEndFrom(NOW), NOW), 14);
   assert.equal(daysUntil(days(-5), NOW), 0);
 });
+
+test("une période en cours n'ouvre pas le carnet à un abonnement impayé", () => {
+  const unpaid = carnetAccess(input({ status: "unpaid", currentPeriodEnd: days(10) }));
+  assert.equal(unpaid.open, false);
+  const canceled = carnetAccess(input({ status: "canceled", currentPeriodEnd: days(10) }));
+  assert.equal(canceled.open, true);
+});

@@ -18,6 +18,7 @@ import { billingPublicRoutes, billingRoutes, billingWebhookRoutes } from "./rout
 import { settingsRoutes } from "./routes/settings.js";
 import { mcpRoutes } from "./routes/mcp.js";
 import { privacyRoutes } from "./routes/privacy.js";
+import { MAX_PAGES_PER_ENTRY } from "./services/page-service.js";
 
 const COSTLY_ROUTES = [
   /^\/api\/entries\/ingest\b/,
@@ -26,6 +27,8 @@ const COSTLY_ROUTES = [
   /^\/api\/mcp(\?|$)/,
   /^\/api\/me\/export\b/,
 ];
+
+const isCostly = (url: string) => COSTLY_ROUTES.some((re) => re.test(url));
 
 export async function buildApp() {
   validateConfig();
@@ -50,7 +53,8 @@ export async function buildApp() {
   await app.register(rateLimit, {
     global: true,
     timeWindow: "1 minute",
-    max: (req) => (COSTLY_ROUTES.some((re) => re.test(req.url)) ? 30 : 600),
+    max: (req) => (isCostly(req.url) ? 30 : 600),
+    keyGenerator: (req) => `${isCostly(req.url) ? "costly" : "std"}:${req.ip}`,
     allowList: (req) => req.url === "/api/health",
     errorResponseBuilder: (_req, ctx) => {
       const err = new Error(
@@ -68,7 +72,7 @@ export async function buildApp() {
   await app.register(multipart, {
     limits: {
       fileSize: 20 * 1024 * 1024,
-      files: 12,
+      files: MAX_PAGES_PER_ENTRY,
     },
   });
 

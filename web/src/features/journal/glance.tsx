@@ -1,7 +1,5 @@
-import {
-  Smile,
-  Soup,
-} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Humeur } from "@/components/moment-icons";
 import {
   type Entry,
   type EntryItem,
@@ -29,7 +27,7 @@ export function moodShort(mood: string): string | null {
 export type Glance = {
   key: string;
   type: ItemType | null;
-  Icon: typeof Soup;
+  Icon: LucideIcon;
   value: string;
   spoken: string;
 };
@@ -43,7 +41,7 @@ export function glanceOf(entry: Entry): Glance[] {
         out.push({
           key: "mood",
           type: null,
-          Icon: Smile,
+          Icon: Humeur,
           value: mood,
           spoken: "humeur",
         });
@@ -100,7 +98,7 @@ export function GlanceStrip({
   );
 }
 
-export function Chip({ type, icon }: { type: ItemType; icon?: typeof Soup }) {
+export function Chip({ type, icon }: { type: ItemType; icon?: LucideIcon }) {
   const Icon = icon ?? itemKind(type).Icon;
   return (
     <span

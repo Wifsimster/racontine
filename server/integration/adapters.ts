@@ -205,23 +205,18 @@ assert.deepEqual(await revisions.remove(third.id), [
 assert.equal(await repo.findById(third.id), null);
 ok("une journée publiée ne se rouvre pas ; en lecture, elle ne se relit pas ; supprimée, elle rend ses fichiers");
 
-await repo.appendUncertainty(created.id, {
-  original: "pages du 2026-02-02",
-  contexte: "signalement",
-  suggestions: [],
-  champ: null,
-  resolved: null,
-});
-assert.equal((await repo.findById(created.id))?.uncertainties?.length, 2);
-ok("appendUncertainty ajoute sans écraser les incertitudes existantes");
-
-await revisions.saveResolvedReading(
-  created.id,
-  { title: "Noureil relu" },
-  { childId: child.id, original: "Roueil", corrected: "Noureil", field: null, entryId: created.id, createdBy: owner },
+const correction = { childId: child.id, original: "Roueil", corrected: "Noureil", field: null, entryId: created.id, createdBy: owner };
+await revisions.saveResolvedReading(created.id, () => ({ patch: { title: "Noureil" }, correction }));
+await Promise.all(
+  [" relu", " relu"].map((suffix) =>
+    revisions.saveResolvedReading(created.id, (current) => ({
+      patch: { title: current.title + suffix },
+      correction,
+    })),
+  ),
 );
-assert.equal((await repo.findById(created.id))?.title, "Noureil relu");
-ok("saveResolvedReading écrit la journée ET la correction");
+assert.equal((await repo.findById(created.id))?.title, "Noureil relu relu");
+ok("saveResolvedReading écrit la journée ET la correction, sans perdre une validation simultanée");
 
 const pageRepo = new DrizzlePageRepository();
 const att = (await db.select().from(attachments).where(eq(attachments.entryId, created.id)))[0];

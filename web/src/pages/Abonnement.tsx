@@ -56,7 +56,21 @@ export default function Abonnement() {
         lede="Une seule offre, pour tout le foyer. Lire le journal reste gratuit, toujours."
       />
 
-      {paiement === "ok" && <Receipt syncing={syncing} />}
+      {paiement === "ok" && (
+        <Receipt
+          syncing={syncing}
+          confirmed={
+            billing?.access.reason === "subscribed" ||
+            billing?.access.reason === "payment-late"
+          }
+          onCheck={() => {
+            setSyncing(true);
+            reload()
+              .catch(() => {})
+              .finally(() => setSyncing(false));
+          }}
+        />
+      )}
       {paiement === "annule" && (
         <p role="status" className="text-meta text-muted-foreground">
           Paiement abandonné, rien n’a été débité. Vous pouvez y revenir quand
@@ -86,7 +100,34 @@ export default function Abonnement() {
   );
 }
 
-function Receipt({ syncing }: { syncing: boolean }) {
+function Receipt({
+  syncing,
+  confirmed,
+  onCheck,
+}: {
+  syncing: boolean;
+  confirmed: boolean;
+  onCheck: () => void;
+}) {
+  if (!syncing && !confirmed)
+    return (
+      <div
+        role="status"
+        className="rise-enter flex items-start gap-3 rounded-xl border-l-4 border-warning bg-warning-bg px-4 py-3 text-warning"
+      >
+        <Hourglass className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+          <p className="text-ui font-bold">Paiement en cours de confirmation</p>
+          <p className="text-meta">
+            Stripe ne nous a pas encore répondu. Ne payez pas une seconde fois :
+            vérifiez à nouveau dans un instant.
+          </p>
+          <Button variant="outline" size="sm" onClick={onCheck}>
+            Vérifier à nouveau
+          </Button>
+        </div>
+      </div>
+    );
   return (
     <div
       role="status"

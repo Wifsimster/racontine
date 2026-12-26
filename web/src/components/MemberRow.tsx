@@ -94,7 +94,7 @@ export function RoleControl({
 }) {
   if (locked || !onChange)
     return (
-      <span className="px-2 text-meta text-muted-foreground">
+      <span className="text-meta text-muted-foreground">
         {ROLE_LABELS[role]}
       </span>
     );

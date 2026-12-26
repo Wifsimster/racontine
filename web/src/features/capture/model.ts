@@ -1,4 +1,4 @@
-import { Baby, Moon, Smile, Soup, Sparkles } from "lucide-react";
+import { Activite, Anecdote, Humeur, Repas, Sieste } from "@/components/moment-icons";
 
 export const NBSP = " ";
 
@@ -11,11 +11,11 @@ export type Phase = "idle" | "sending" | "error";
 export const PREP_SHARE = 55;
 
 export const MOMENT_SHAPES = [
-  { key: "meal", label: "Repas", Icon: Soup, width: "w-3/4" },
-  { key: "nap", label: "Sieste", Icon: Moon, width: "w-1/2" },
-  { key: "mood", label: "Humeur", Icon: Smile, width: "w-2/3" },
-  { key: "activity", label: "Activité", Icon: Sparkles, width: "w-4/5" },
-  { key: "anecdote", label: "Anecdote", Icon: Baby, width: "w-3/5" },
+  { key: "meal", label: "Repas", Icon: Repas, width: "w-3/4" },
+  { key: "nap", label: "Sieste", Icon: Sieste, width: "w-1/2" },
+  { key: "mood", label: "Humeur", Icon: Humeur, width: "w-2/3" },
+  { key: "activity", label: "Activité", Icon: Activite, width: "w-4/5" },
+  { key: "anecdote", label: "Anecdote", Icon: Anecdote, width: "w-3/5" },
 ] as const;
 
 export function localDate(): string {

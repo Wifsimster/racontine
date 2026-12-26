@@ -2,27 +2,32 @@ import { cn } from "@/lib/utils";
 
 export function CarnetSticker({ className }: { className?: string }) {
   return (
-    <span
+    <svg
+      viewBox="0 0 136 120"
       aria-hidden="true"
-      className={cn("relative inline-block h-28 w-32", className)}
+      focusable="false"
+      className={cn("h-30 w-34 overflow-visible drop-shadow-lg", className)}
     >
-      <span className="absolute inset-y-1 left-3 w-24 -rotate-6 rounded-r-xl rounded-l-md bg-primary shadow-card">
-        <span className="absolute inset-y-0 left-2 w-1 bg-(--scrim) opacity-25" />
-        <span className="font-hand absolute top-4 left-4 w-10 rounded-md bg-polaroid py-0.5 text-center text-base leading-5 text-primary">
-          ♡
-        </span>
-      </span>
-      <span className="paper-ruled paper-ruled--plain absolute top-6 right-0 h-20 w-[4.5rem] rotate-6 rounded-sm bg-polaroid shadow-card [--rule-pitch:0.75rem]" />
-      <span className="tape tape-blue absolute top-6 right-3 w-12 rotate-6" />
-      <svg
-        viewBox="0 0 40 40"
-        className="absolute -right-1 bottom-0 size-7 text-spark"
-      >
+      <g transform="rotate(8 96 58)">
+        <rect x="64" y="18" width="62" height="82" rx="5" fill="var(--polaroid)" stroke="var(--border)" />
+        <path d="M64 38h62M64 50h62M64 62h62M64 74h62M64 86h62" stroke="var(--rule)" strokeWidth="1.5" />
+        <path d="M73 18v82" stroke="var(--rule-margin)" strokeWidth="1.5" />
+        <rect x="88" y="11" width="28" height="13" fill="var(--tape-blue)" transform="rotate(-5 102 17)" />
+      </g>
+      <g transform="rotate(-6 52 62)">
+        <path d="M18 14h62a9 9 0 0 1 9 9v78a9 9 0 0 1-9 9H18a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5Z" fill="var(--primary)" />
+        <path d="M18 14h9v96h-9a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5Z" fill="var(--scrim)" opacity="0.4" />
+        <rect x="37" y="28" width="42" height="30" rx="6" fill="var(--polaroid)" />
         <path
-          d="M20 2 L24 16 L38 20 L24 24 L20 38 L16 24 L2 20 L16 16Z"
-          fill="currentColor"
+          d="M58 51.5c-6-3.800-8.500-6.800-8.500-10 0-2.600 1.900-4.300 4.200-4.300 1.900 0 3.400 1 4.300 2.700.9-1.700 2.400-2.700 4.300-2.700 2.300 0 4.200 1.700 4.200 4.300 0 3.200-2.500 6.200-8.500 10Z"
+          fill="var(--primary)"
         />
-      </svg>
-    </span>
+        <path d="M42 72h32M42 81h20" stroke="var(--primary-foreground)" strokeWidth="3" strokeLinecap="round" opacity="0.55" />
+      </g>
+      <path
+        d="M112 78q3.500 12.500 16 16-12.500 3.500-16 16-3.500-12.500-16-16 12.500-3.500 16-16Z"
+        fill="var(--spark)"
+      />
+    </svg>
   );
 }

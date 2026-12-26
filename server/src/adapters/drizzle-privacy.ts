@@ -6,6 +6,7 @@ import {
   entries,
   entryItems,
   instanceSubscription,
+  invitations,
   mcpTokens,
   mcpUploads,
   memberships,
@@ -410,7 +411,14 @@ export class DrizzlePrivacyRepository implements PrivacyRepository {
           );
         if ((others?.n ?? 0) === 0) return false;
       }
-      await tx.delete(user).where(eq(user.id, userId));
+      const [gone] = await tx
+        .delete(user)
+        .where(eq(user.id, userId))
+        .returning({ email: user.email });
+      if (gone)
+        await tx
+          .delete(invitations)
+          .where(sql`lower(${invitations.email}) = lower(${gone.email})`);
       return true;
     });
   }

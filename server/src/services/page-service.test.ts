@@ -399,3 +399,22 @@ test("un lecteur ne voit une photo de l'enfant que sur une journée publiée", a
     "p1_thumb.jpg",
   );
 });
+
+test("deux rotations lancées ensemble s'exécutent l'une après l'autre", async () => {
+  const { service, images } = build();
+  let running = 0;
+  let overlap = 0;
+  const rotate = images.rotate.bind(images);
+  images.rotate = async (...args: Parameters<typeof rotate>) => {
+    overlap = Math.max(overlap, ++running);
+    await new Promise((r) => setTimeout(r, 5));
+    const done = await rotate(...args);
+    running--;
+    return done;
+  };
+  await Promise.all([
+    service.rotate({ userId: "u", attachmentId: "att-1", quarter: 1 }),
+    service.rotate({ userId: "u", attachmentId: "att-1", quarter: 1 }),
+  ]);
+  assert.equal(overlap, 1);
+});
