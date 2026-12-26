@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addedLines, commentLines, familyOf, findAddedComments, isDirective } from '../check-no-added-comments.mjs';
+import { addedLines, commentLines, familyOf, findAddedComments, isDirective, isGenerated } from '../check-no-added-comments.mjs';
 
 test('familyOf picks the comment syntax from the path', () => {
   assert.equal(familyOf('apps/expo/App.tsx'), 'c');
@@ -120,4 +120,31 @@ test('racontine exemptions: bundler magic comments, migrations and generated fil
   assert.equal(familyOf('web/src/routes.gen.ts'), null);
   assert.equal(familyOf('.env.example'), 'hash');
   assert.equal(familyOf('server/src/db/schema.ts'), 'c');
+});
+
+test('commentLines finds HTML comments, inline and across lines', () => {
+  const source = ['<div>', '<!-- note -->', '<p>a</p> <!-- trailing -->', '<!--', 'inside', '-->', '<p>b</p>'].join('\n');
+  assert.deepEqual([...commentLines(source, 'html').keys()], [2, 3, 4, 5, 6]);
+  assert.equal(familyOf('web/index.html'), 'html');
+});
+
+test('commentLines keeps a multi-line template literal as a string', () => {
+  const source = ['const t = `', '/** field doc */', '// not a comment either', '`;', '// real comment'].join('\n');
+  assert.deepEqual([...commentLines(source, 'c').keys()], [5]);
+});
+
+test('config files with hash comments are checked, lockfiles and generated files are not', () => {
+  assert.equal(familyOf('web/nginx.conf'), 'hash');
+  assert.equal(familyOf('.dockerignore'), 'hash');
+  assert.equal(familyOf('web/.gitignore'), 'hash');
+  assert.equal(familyOf('pnpm-lock.yaml'), null);
+  assert.equal(familyOf('web/src/components/marque.generated.ts'), null);
+});
+
+test('findAddedComments skips a file whose header marks it generated', () => {
+  const file = ['// GÉNÉRÉ, NE PAS ÉDITER À LA MAIN', 'export const a = {', '  /** doc */', '  b: 1,', '};'].join('\n');
+  const diff = ['+++ b/web/src/brand.ts', '@@ -0,0 +1,5 @@', '+x'].join('\n');
+  assert.equal(isGenerated(file), true);
+  assert.deepEqual(findAddedComments(diff, () => file), []);
+  assert.equal(isGenerated('const a = 1;\nexport const generated = true;'), false);
 });

@@ -18,10 +18,13 @@ const C_LIKE = new Set([
   '.swift',
   '.rs',
 ]);
-const HASH = new Set(['.sh', '.bash', '.yml', '.yaml', '.py', '.toml', '.properties']);
-const HASH_NAMES = new Set(['Dockerfile', '.env.example']);
-const SKIPPED_PATH = /(^|\/)(node_modules|\.yarn|\.gradle|dist|build|docs|__snapshots__|server\/drizzle)\/|\.gen\.ts$/;
-const MARKER = /^(?:\/\/+|\/\*+|\*+\/?|#+)\s*/;
+const HASH = new Set(['.sh', '.bash', '.yml', '.yaml', '.py', '.toml', '.properties', '.conf']);
+const HASH_NAMES = new Set(['Dockerfile', '.env.example', '.dockerignore', '.gitignore']);
+const HTML = new Set(['.html']);
+const SKIPPED_PATH =
+  /(^|\/)(node_modules|\.yarn|\.gradle|dist|build|docs|__snapshots__|server\/drizzle)\/|\.gen\.ts$|\.generated\.|(^|\/)pnpm-lock\.yaml$/;
+const GENERATED_MARKER = /@generated\b|GÉNÉRÉ|NE PAS ÉDITER|DO NOT EDIT/;
+const MARKER = /^(?:\/\/+|\/\*+|\*+\/?|#+|<!--)\s*/;
 const DIRECTIVE =
   /^(?:eslint-|oxlint-|biome-|prettier-ignore|@ts-(?:expect-error|ignore|nocheck|check)\b|@jsx|@vite-ignore\b|istanbul ignore|c8 ignore|<reference\b|webpack[A-Z]|shellcheck\b|noqa\b|pragma: no (?:cover|branch)\b|SPDX-License|Copyright\b|go:build\b|syntax=|ktlint|detekt|NOSONAR|(?:-\*-\s*)?coding[:=]\s*[-\w.]+)/;
 
@@ -39,11 +42,41 @@ export function familyOf(path) {
   const ext = extname(path);
   if (C_LIKE.has(ext)) return 'c';
   if (HASH.has(ext)) return 'hash';
+  if (HTML.has(ext)) return 'html';
   return null;
 }
 
-function scanLine(line, family, inBlock) {
-  let quote = null;
+export function isGenerated(text) {
+  return GENERATED_MARKER.test(text.split('\n').slice(0, 5).join('\n'));
+}
+
+function scanHtmlLine(line, inBlock) {
+  let blockSeen = inBlock;
+  let i = 0;
+  while (i < line.length) {
+    if (inBlock) {
+      const close = line.indexOf('-->', i);
+      if (close === -1) return { comment: null, inBlock: true, blockSeen: true };
+      inBlock = false;
+      i = close + 3;
+      continue;
+    }
+    const open = line.indexOf('<!--', i);
+    if (open === -1) break;
+    inBlock = true;
+    blockSeen = true;
+    i = open + 4;
+  }
+  return { comment: null, inBlock, blockSeen };
+}
+
+function scanLine(line, family, state) {
+  if (family === 'html') {
+    const result = scanHtmlLine(line, state.inBlock);
+    return { ...result, template: false };
+  }
+  let { inBlock } = state;
+  let quote = state.template ? '`' : null;
   let blockSeen = inBlock;
   for (let i = 0; i < line.length; i += 1) {
     const ch = line[i];
@@ -62,9 +95,9 @@ function scanLine(line, family, inBlock) {
     }
     const spaced = i === 0 || /\s/.test(line[i - 1]);
     if (family === 'hash') {
-      if (ch === '#' && spaced) return { comment: line.slice(i), inBlock };
+      if (ch === '#' && spaced) return { comment: line.slice(i), inBlock, template: false };
     } else if (ch === '/' && next === '/' && (i === 0 || (line[i - 1] !== ':' && line[i - 1] !== '\\'))) {
-      return { comment: line.slice(i), inBlock };
+      return { comment: line.slice(i), inBlock, template: false };
     } else if (ch === '/' && next === '*') {
       inBlock = true;
       blockSeen = true;
@@ -73,16 +106,16 @@ function scanLine(line, family, inBlock) {
     }
     if (ch === '"' || ch === "'" || ch === '`') quote = ch;
   }
-  return { comment: null, inBlock, blockSeen };
+  return { comment: null, inBlock, blockSeen, template: family === 'c' && quote === '`' };
 }
 
 export function commentLines(text, family) {
   const found = new Map();
-  let inBlock = false;
+  let state = { inBlock: false, template: false };
   text.split('\n').forEach((line, index) => {
-    const startedInBlock = inBlock;
-    const result = scanLine(line, family, inBlock);
-    inBlock = result.inBlock;
+    const startedInBlock = state.inBlock;
+    const result = scanLine(line, family, state);
+    state = { inBlock: result.inBlock, template: result.template };
     if (family === 'hash' && index === 0 && line.startsWith('#!')) return;
     const text = result.comment ?? (startedInBlock || result.blockSeen ? line.trim() : null);
     if (text !== null && text !== '') found.set(index + 1, text);
@@ -114,7 +147,9 @@ export function findAddedComments(diff, readFile) {
   for (const [path, lines] of addedLines(diff)) {
     const family = familyOf(path);
     if (!family || lines.size === 0) continue;
-    const comments = commentLines(readFile(path), family);
+    const source = readFile(path);
+    if (isGenerated(source)) continue;
+    const comments = commentLines(source, family);
     for (const number of [...lines].sort((a, b) => a - b)) {
       const text = comments.get(number);
       if (text !== undefined && !isDirective(text)) violations.push({ path, line: number, text });
